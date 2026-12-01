@@ -46,9 +46,17 @@ const TABS=KIND==='admin'
 
 async function boot(){
  if(LIVE&&!(await auth.getToken()))return signIn();
- me=await call('GET','/v1/me');
+ const r=await api('GET','/v1/me');
+ me=r.ok?r.data:null;
  main.replaceChildren();
- if(!me){main.append(h('div',{id:'flash'}),h('p',{},'読み込みに失敗しました。'));return;}
+ if(!me){
+  const why={401:'ログインはできていますが、メールアドレスの確認が済んでいないか、ログインの有効期限が切れています。ログアウトしてから、もう一度ログインしてください（未確認の場合は確認コードが送られます）。',
+   503:'サーバーがデータベースに接続できません。Workerの NEON_API_DATABASE_URL（conditioning_api の接続文字列）を確認してください。',
+   0:'通信エラーです。ネットワークを確認してください。'}[r.status]||('読み込みに失敗しました（'+r.status+' '+errText(r.error)+'）。');
+  main.append(h('div',{class:'card signin'},h('h2',{},'読み込みに失敗しました'),h('p',{},why),
+   LIVE?h('button',{class:'btn',onclick:async()=>{await auth.signOut();location.reload();}},'ログアウトしてやり直す'):null));
+  return;
+ }
  if(KIND==='admin'&&!me.platformRoles.length)return denied('システム管理者の権限がありません。');
  const mine=me.companies.filter(c=>['company_admin','hr'].includes(c.role));
  if(KIND==='company'){if(!mine.length)return denied('企業の管理者・人事の権限がありません。');companyId=companyId&&mine.some(c=>c.companyId===companyId)?companyId:mine[0].companyId;}
