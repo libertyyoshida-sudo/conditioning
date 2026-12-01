@@ -1,5 +1,5 @@
 // Service worker: offline app shell + cache the on-device AI model after first use.
-const VERSION = 'cond-v3';
+const VERSION = 'cond-v4';
 const SHELL = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
   'js/app.js', 'js/i18n.js', 'js/store.js', 'js/ui.js', 'js/logic.js', 'js/exercises.js', 'js/sports.js', 'js/pose.js', 'js/avatar.js', 'data/motions.json',

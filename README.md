@@ -37,7 +37,9 @@ index.html, css/, js/
   sports.js     スポーツ別の怪我リスクとメニュー
   pose.js       MediaPipe Pose の読み込みと描画
   avatar.js     お手本アニメ（キャラクター）の再生
-data/motions.json  コーチの参考動画から抽出した関節座標のみ（映像・顔・背景は含みません）
+data/motions-video.json  コーチの参考動画から抽出した関節座標のみ（映像・顔・背景は含みません）
+data/motions.json  全40種目のお手本アニメ（`node tools/gen-motions.mjs` で生成）
+tools/gen-motions.mjs  動画のない種目のアニメをキーフレームで定義
 vendor/mediapipe/  MediaPipe Tasks Vision と姿勢モデル（Apache-2.0）
 sw.js           オフライン対応
 ```

@@ -211,6 +211,9 @@ export const EXERCISES = [
 ];
 
 /** Pick up to n exercises for today based on check-in pains/fatigue and weak posture metrics. */
+// Every exercise has a demo animation with the same id (data/motions.json)
+for (const e of EXERCISES) e.motion ||= e.id;
+
 export const SCENES = ['office', 'train', 'walk', 'home', 'face'];
 
 export function recommend({ pains = [], fatigue = 3, weakMetrics = [] } = {}, n = 4) {

@@ -630,11 +630,15 @@ function exerciseCard(e, done) {
       else if (!ev.currentTarget.open) motionBox.replaceChildren();
     },
   },
-    h('summary', {}, h('span', {}, e.motion ? '🎬 ' : '', L.name), time),
+    h('summary', {}, h('span', {}, L.name), time),
     motionBox,
-    h('p', {}, L.steps),
+    h('ol', { class: 'steps' }, ...splitSteps(L.steps).map((x) => h('li', {}, x))),
     h('div', { class: 'btn-row' }, startBtn, doneBtn,
       e.video ? h('a', { class: 'btn small ghost', href: e.video, target: '_blank', rel: 'noopener' }, `🎬 ${t('mn_video')}`) : null));
+}
+
+function splitSteps(text) {
+  return text.split(getLang() === 'ja' ? /(?<=。)/ : /(?<=\.)\s+/).map((x) => x.trim()).filter(Boolean);
 }
 
 function baPanel() {
