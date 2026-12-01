@@ -1,7 +1,7 @@
 // Sport-specific conditioning: common injury risks, key qualities, and a routine.
 export const SPORTS = [
   {
-    id: 'golf', icon: '⛳', routine: ['seatedRotation', 'openBook', 'lungeTwist', 'hipFlexor', 'glutebridge'],
+    id: 'golf', icon: '⛳', motion: 'golfSwing', routine: ['seatedRotation', 'openBook', 'lungeTwist', 'hipFlexor', 'glutebridge'],
     ja: { name: 'ゴルフ', risks: '腰痛・肋骨の疲労骨折・ゴルフ肘・手首', focus: '胸椎の回旋、股関節の回旋、骨盤と上体の捻転差', tip: '飛距離は腕ではなく胸と股関節の回旋から。ラウンド前に5分の回旋系ウォームアップを。' },
     en: { name: 'Golf', risks: 'Low back pain, rib stress, golfer’s elbow, wrists', focus: 'Thoracic rotation, hip rotation, hip–shoulder separation', tip: 'Distance comes from thoracic and hip rotation, not the arms. Do 5 minutes of rotation work before a round.' },
   },

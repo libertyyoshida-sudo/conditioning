@@ -45,7 +45,7 @@ export const STR = {
     disclaimer: '※ 本機能は健康づくりのための目安で、医療的な診断ではありません。痛みが続く場合は医療機関を受診してください。',
     // menu
     mn_title: 'コンディショニングメニュー', mn_lead: '1種目1分前後。タイマーに合わせて行い、終わったら完了を押してください。',
-    mn_start: 'スタート', mn_done: '完了', mn_doneToday: '今日の実施', mn_video: 'お手本動画',
+    mn_start: 'スタート', mn_done: '完了', mn_doneToday: '今日の実施', mn_video: 'お手本動画', mn_demo: 'お手本アニメーション',
     mn_recommended: 'あなたへのおすすめ', mn_all: 'すべてのメニュー', mn_sec: '秒',
     // records
     rc_title: '数値の記録', rc_add: '今日の数値を入力', rc_weight: '体重 (kg)', rc_steps: '歩数',
@@ -124,7 +124,7 @@ export const STR = {
     hint_kneeExt: 'Knee bend while standing. Indicates knees not fully extending or hyper-extending.',
     disclaimer: 'This is a wellness guide, not a medical diagnosis. See a doctor if pain persists.',
     mn_title: 'Conditioning routine', mn_lead: 'About 1 minute each. Follow the timer, then tap Done.',
-    mn_start: 'Start', mn_done: 'Done', mn_doneToday: 'Done today', mn_video: 'Demo video',
+    mn_start: 'Start', mn_done: 'Done', mn_doneToday: 'Done today', mn_video: 'Demo video', mn_demo: 'Demo animation',
     mn_recommended: 'Recommended for you', mn_all: 'All exercises', mn_sec: 's',
     rc_title: 'Records', rc_add: "Enter today's numbers", rc_weight: 'Weight (kg)', rc_steps: 'Steps',
     rc_restingHr: 'Resting HR (bpm)', rc_sleepHours: 'Sleep (h)', rc_hrv: 'HRV (ms)',

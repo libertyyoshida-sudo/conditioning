@@ -33,6 +33,8 @@ index.html, css/, js/
   exercises.js  種目ライブラリ（video にURLを入れるとお手本動画ボタンが出ます）
   sports.js     スポーツ別の怪我リスクとメニュー
   pose.js       MediaPipe Pose の読み込みと描画
+  avatar.js     お手本アニメ（キャラクター）の再生
+data/motions.json  コーチの参考動画から抽出した関節座標のみ（映像・顔・背景は含みません）
 vendor/mediapipe/  MediaPipe Tasks Vision と姿勢モデル（Apache-2.0）
 sw.js           オフライン対応
 ```
@@ -48,7 +50,7 @@ npm test                      # ロジックのユニットテスト (Node 20+)
 
 - iOSネイティブ化（Capacitor等）で HealthKit 自動連携
 - 企業管理画面とアカウント（Supabase等）、コーチ用画面
-- 柏原さんのお手本動画の組み込み、動画での動作（スクワット・スイング等）の連続解析
+- お手本アニメの種目追加、動画での動作（スクワット・スイング等）の連続解析
 - 留学生・外国人材とのイベント／チーム機能
 
 ※ 本アプリは健康づくりの目安であり、医療的な診断ではありません。

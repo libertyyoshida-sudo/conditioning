@@ -1,5 +1,6 @@
 // Conditioning exercise library.
 // `targets` link exercises to pain areas (check-in) and posture metrics.
+// `motion`: demo animation id in data/motions.json (character, extracted from coach videos).
 // `video`: set a URL (YouTube, Instagram, etc.) to show a demo video button.
 export const EXERCISES = [
   {
@@ -64,32 +65,32 @@ export const EXERCISES = [
   },
   // --- From coach reference videos (seated / outdoor mobility series) ---
   {
-    id: 'seatedSideReach', sec: 60, targets: ['back', 'lowback', 'shoulder', 'shoulderTilt', 'pelvisTilt'], video: '',
+    id: 'seatedSideReach', motion: 'seatedSideReach', sec: 60, targets: ['back', 'lowback', 'shoulder', 'shoulderTilt', 'pelvisTilt'], video: '',
     ja: { name: 'あぐら体側伸ばし', steps: 'あぐらで座り、片手を床に置いて反対の腕を耳の横から斜め上へ伸ばす。お尻を床から浮かせず、脇腹〜腰を伸ばす。左右交互に各5回。' },
     en: { name: 'Seated side reach', steps: 'Sit cross-legged, one hand on the floor, reach the other arm up and over. Keep both sit bones down and lengthen the side of the trunk. 5 each side.' },
   },
   {
-    id: 'seatedRotation', sec: 60, targets: ['back', 'lowback', 'trunkLean', 'golf', 'swim'], video: '',
+    id: 'seatedRotation', motion: 'seatedRotation', sec: 60, targets: ['back', 'lowback', 'trunkLean', 'golf', 'swim'], video: '',
     ja: { name: 'あぐら体幹ツイスト', steps: 'あぐらで座り、胸の前で両腕を伸ばす。骨盤は正面のまま、みぞおちから上を左右にゆっくりひねる。目線も一緒に。左右各8回。' },
     en: { name: 'Seated trunk rotation', steps: 'Sit cross-legged, arms straight in front of the chest. Keep the pelvis facing forward and rotate from the ribcage up, eyes following. 8 each side.' },
   },
   {
-    id: 'overheadShoulder', sec: 45, targets: ['shoulder', 'neck', 'back', 'headForward', 'swim'], video: '',
+    id: 'overheadShoulder', motion: 'overheadShoulder', sec: 45, targets: ['shoulder', 'neck', 'back', 'headForward', 'swim'], video: '',
     ja: { name: '頭上ひじ引き＆肩回し', steps: '両手を頭の後ろで組むように肘を上げ、肘を後ろへ開いて胸を張る。続けて指先を肩に置き、肘で大きな円を描く。前後各8回。' },
     en: { name: 'Overhead elbow pull & shoulder circles', steps: 'Raise the elbows overhead with hands behind the head and open them back. Then fingertips on shoulders, draw big circles with the elbows. 8 each direction.' },
   },
   {
-    id: 'inchworm', sec: 60, targets: ['lowback', 'hip', 'knee', 'kneeExt', 'soccer', 'basketball', 'running'], video: '',
+    id: 'inchworm', motion: 'inchworm', sec: 60, targets: ['lowback', 'hip', 'knee', 'kneeExt', 'soccer', 'basketball', 'running'], video: '',
     ja: { name: 'ハンドウォーク（インチワーム）', steps: '立った姿勢から前屈して手を床へ。膝はできるだけ伸ばし、手で前に歩いて体を伸ばし、足で手に近づく。もも裏とふくらはぎを伸ばしながら5往復。' },
     en: { name: 'Inchworm', steps: 'From standing, fold forward and place hands down. Keeping knees as straight as you can, walk the hands out, then walk the feet in. 5 rounds.' },
   },
   {
-    id: 'lungeTwist', sec: 60, targets: ['hip', 'knee', 'pelvisTilt', 'golf', 'soccer', 'basketball', 'running'], video: '',
+    id: 'lungeTwist', motion: 'lungeTwist', sec: 60, targets: ['hip', 'knee', 'pelvisTilt', 'golf', 'soccer', 'basketball', 'running'], video: '',
     ja: { name: 'ランジ＆ツイスト', steps: '胸の前で手を合わせ、大きく一歩踏み出して腰を落とす。前の膝がつま先と同じ向きのまま、前脚側へ上体をひねる。左右交互に各6回。' },
     en: { name: 'Lunge with twist', steps: 'Hands together at the chest, step forward into a lunge. With the front knee tracking over the toes, rotate the trunk toward the front leg. 6 each side.' },
   },
   {
-    id: 'deskPosture', sec: 45, targets: ['neck', 'lowback', 'headForward', 'trunkLean', 'desk'], video: '',
+    id: 'deskPosture', motion: 'deskPosture', sec: 45, targets: ['neck', 'lowback', 'headForward', 'trunkLean', 'desk'], video: '',
     ja: { name: 'デスク座り直し', steps: '椅子に深く座り、坐骨を立てる。頭のてっぺんを天井へ引き上げ、肩の力を抜いて腕を机に。画面は目線の高さ。30分ごとに座り直す。' },
     en: { name: 'Desk posture reset', steps: 'Sit back in the chair on your sit bones. Lengthen the crown of the head up, relax the shoulders, forearms on the desk, screen at eye level. Reset every 30 min.' },
   },

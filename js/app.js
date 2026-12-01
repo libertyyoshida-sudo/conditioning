@@ -8,6 +8,7 @@ import {
   metricLevel, parseHealthExport, streak, isoDate, teamAggregate, baSummary,
 } from './logic.js';
 import { detectPose, drawSkeleton, loadLandmarker } from './pose.js';
+import { motionPlayer } from './avatar.js';
 
 const $main = document.getElementById('main');
 const $nav = document.getElementById('nav');
@@ -347,6 +348,7 @@ const VIEWS = {
             h('dt', {}, t('sp_risks')), h('dd', {}, L.risks),
             h('dt', {}, t('sp_focus')), h('dd', {}, L.focus),
             h('dt', {}, t('sp_tip')), h('dd', {}, L.tip)),
+          sp.motion ? h('div', {}, h('h3', {}, t('mn_demo')), motionPlayer(sp.motion)) : null,
           mine === sp.id
             ? h('p', { class: 'center accent' }, `✓ ${t('sp_isMine')}`)
             : h('button', { class: 'btn ghost', onclick: () => { store.setProfile({ sport: sp.id }); toast(t('saved')); route(); } }, t('sp_mine'))),
@@ -511,8 +513,17 @@ function exerciseCard(e, done) {
       }, 1000);
     },
   }, `▶ ${t('mn_start')}`);
-  return h('details', { class: 'card ex' },
-    h('summary', {}, h('span', {}, L.name), time),
+  const motionBox = h('div');
+  return h('details', {
+    class: 'card ex',
+    ontoggle: (ev) => {
+      if (!e.motion) return;
+      if (ev.currentTarget.open && !motionBox.firstChild) motionBox.append(motionPlayer(e.motion));
+      else if (!ev.currentTarget.open) motionBox.replaceChildren();
+    },
+  },
+    h('summary', {}, h('span', {}, e.motion ? '🎬 ' : '', L.name), time),
+    motionBox,
     h('p', {}, L.steps),
     h('div', { class: 'btn-row' }, startBtn, doneBtn,
       e.video ? h('a', { class: 'btn small ghost', href: e.video, target: '_blank', rel: 'noopener' }, `🎬 ${t('mn_video')}`) : null));
