@@ -1,4 +1,5 @@
-import { t, getLang, setLang } from './i18n.js';
+import { t, getLang, setLang, loc, sportName, LANGS, regionName, langName } from './i18n.js';
+import { COUNTRIES, LANG_CODES, flag, phraseOfDay, matchBuddies, sampleEvents, relayBoard } from './exchange.js';
 import { store } from './store.js';
 import { h, lineChart, baBars, toast } from './ui.js';
 import { EXERCISES, SCENES, recommend } from './exercises.js';
@@ -14,7 +15,7 @@ import { motionPlayer } from './avatar.js';
 const $main = document.getElementById('main');
 const $nav = document.getElementById('nav');
 const today = () => isoDate(new Date());
-const exName = (e) => e[getLang()].name;
+const exName = (e) => loc(e).name;
 const lastNDates = (n) => {
   const out = [];
   const d = new Date();
@@ -27,7 +28,7 @@ const lastNDates = (n) => {
 };
 
 const TABS = [
-  ['home', '🏠'], ['checkin', '☀️'], ['posture', '🧍'], ['menu', '🤸'], ['sport', '🏅'], ['records', '📈'],
+  ['home', '🏠'], ['checkin', '☀️'], ['posture', '🧍'], ['menu', '🤸'], ['sport', '🏅'], ['world', '🌏'], ['records', '📈'],
 ];
 const PAINS = ['neck', 'shoulder', 'roundShoulder', 'back', 'lowback', 'hip', 'knee', 'ankle', 'head', 'eye', 'wrist', 'stress', 'face'];
 
@@ -41,7 +42,9 @@ function route() {
       h('a', { href: `#${id}`, class: id === name ? 'active' : '' }, h('span', { class: 'ico' }, icon), t(`nav_${id}`)),
     ),
   );
-  document.getElementById('langBtn').textContent = t('lang');
+  const sel = document.getElementById('langSel');
+  if (sel && !sel.options.length) for (const [code, label] of LANGS) sel.append(h('option', { value: code }, label));
+  if (sel) sel.value = getLang();
   document.getElementById('appTitle').textContent = t('appName');
   window.scrollTo(0, 0);
 }
@@ -189,7 +192,7 @@ const VIEWS = {
             kpi(t('kpi_pres'), k.pres != null ? `${k.pres}%` : '-'),
             kpi(t('kpi_abs'), `${k.abs}${t('kpi_absUnit')}`)));
       })(),
-      card(t('todayMenu') + (sport ? ` · ${sport.icon} ${sport[getLang()].name}` : ''),
+      card(t('todayMenu') + (sport ? ` · ${sport.icon} ${sportName(sport)}` : ''),
         h('ol', { class: 'mini-list' }, ...rec.map((e) => h('li', {}, exName(e)))),
         h('a', { href: '#menu', class: 'btn' }, t('mn_start'))),
       ba
@@ -443,9 +446,9 @@ const VIEWS = {
     const done = new Set(store.get().sessions[today()] || []);
     const detail = h('div');
     const show = (sp) => {
-      const L = sp[getLang()];
+      const L = loc(sp);
       detail.replaceChildren(
-        card(`${sp.icon} ${L.name}`,
+        card(`${sp.icon} ${sportName(sp)}`,
           h('dl', { class: 'facts' },
             h('dt', {}, t('sp_risks')), h('dd', {}, L.risks),
             h('dt', {}, t('sp_focus')), h('dd', {}, L.focus),
@@ -465,8 +468,82 @@ const VIEWS = {
       h('div', { class: 'sport-grid' },
         ...SPORTS.map((sp) =>
           h('button', { class: mine === sp.id ? 'sport on' : 'sport', onclick: () => show(sp) },
-            h('span', { class: 'ico' }, sp.icon), sp[getLang()].name))),
+            h('span', { class: 'ico' }, sp.icon), sportName(sp)))),
       detail,
+    );
+  },
+
+  world() {
+    const d = store.get();
+    const pr = d.profile || {};
+    const me = { country: pr.country || null, speak: pr.speak || [], learn: pr.learn || [], sports: pr.sports || (pr.sport ? [pr.sport] : []) };
+    const joined = new Set(pr.events || []);
+    const lang = getLang();
+    // Weekly points: routines completed since Monday
+    const mon = new Date(); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+    const monIso = isoDate(mon);
+    const myPts = Object.entries(d.sessions).filter(([day]) => day >= monIso).reduce((n, [, l]) => n + l.length, 0);
+    const save = (patch) => { const y = window.scrollY; store.setProfile(patch); route(); window.scrollTo(0, y); };
+    const chips = (codes, selected, key, label) => h('div', {},
+      h('label', {}, label),
+      h('div', { class: 'chips' }, ...codes.map((c) => h('button', {
+        type: 'button', class: selected.includes(c) ? 'chip on' : 'chip',
+        onclick: () => save({ [key]: selected.includes(c) ? selected.filter((x) => x !== c) : [...selected, c] }),
+      }, label === t('ex_sports') ? `${SPORTS.find((x) => x.id === c).icon} ${sportName(SPORTS.find((x) => x.id === c))}` : langName(c)))));
+    const country = h('select', { class: 'cinput', onchange: (e) => save({ country: e.target.value || null }) },
+      h('option', { value: '' }, '—'),
+      ...COUNTRIES.map((c) => h('option', { value: c }, c === 'OTHER' ? '🌐 Other' : `${flag(c)} ${regionName(c)}`)));
+    country.value = me.country || '';
+    const phrase = phraseOfDay();
+    const target = [...me.learn, ...LANG_CODES.filter((l) => l !== lang)].find((l) => phrase[l] && l !== lang) || 'en';
+    const board = relayBoard(me.country, myPts);
+    const max = board[0]?.pts || 1;
+    const buddies = matchBuddies(me);
+    const sp = (id) => SPORTS.find((x) => x.id === id);
+    const fmt = new Intl.DateTimeFormat(lang === 'tl' ? 'fil' : lang, { month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' });
+    return h('div', {},
+      h('div', { class: 'hero' }, h('div', { class: 'hero-big' }, '🌏 ' + t('ex_title')), h('p', {}, t('ex_lead'))),
+      card(`💬 ${t('ex_phrase')}`,
+        h('p', { class: 'muted small' }, t('ex_phraseLead')),
+        h('div', { class: 'big center', lang: target }, phrase[target]),
+        h('p', { class: 'center muted' }, `${langName(target)} · ${phrase[lang] || phrase.en}`),
+        h('details', {}, h('summary', { class: 'small' }, '🌐 ' + LANG_CODES.length + ' languages'),
+          h('ul', { class: 'mini-list' }, ...LANG_CODES.map((l) => h('li', { lang: l }, h('b', {}, langName(l) + ': '), phrase[l]))))),
+      card(`🏃 ${t('ex_relay')}`,
+        h('p', { class: 'muted small' }, t('ex_relayLead')),
+        h('div', { class: 'stat center' }, h('div', { class: 'label' }, t('ex_yourPts')), h('div', { class: 'big' }, `${myPts} ${t('ex_pts')}`)),
+        h('div', { class: 'bars' }, ...board.slice(0, 10).map((r, i) => h('div', { class: 'bar-row' + (r.country === me.country ? ' accent' : '') },
+          h('span', {}, `${i + 1}. ${flag(r.country)}`), h('div', { class: 'bar' }, h('div', { style: `width:${Math.round((r.pts / max) * 100)}%` })), h('b', {}, r.pts)))),
+        h('p', { class: 'muted small' }, `(${t('ex_sample')})`)),
+      card(`🪪 ${t('ex_profile')}`,
+        h('label', {}, t('ex_country')), country,
+        chips(LANG_CODES, me.speak, 'speak', t('ex_speak')),
+        chips(LANG_CODES, me.learn, 'learn', t('ex_learn')),
+        chips(SPORTS.map((x) => x.id), me.sports, 'sports', t('ex_sports'))),
+      card(`🤝 ${t('ex_buddies')}`,
+        h('p', { class: 'muted small' }, t('ex_buddiesLead')),
+        buddies.length ? h('div', {}, ...buddies.slice(0, 5).map((b) => h('div', { class: 'buddy' },
+          h('div', { class: 'buddy-head' }, h('b', {}, `${flag(b.country)} ${b.name}`), h('span', { class: 'muted small' }, regionName(b.country))),
+          b.teach.length ? h('div', { class: 'small' }, `🗣️ ${t('ex_teaches')}: ${b.teach.map(langName).join(', ')}`) : null,
+          b.want.length ? h('div', { class: 'small' }, `📚 ${t('ex_wants')}: ${b.want.map(langName).join(', ')}`) : null,
+          b.common.length ? h('div', { class: 'small' }, `${t('ex_common')}: ${b.common.map((id) => sp(id).icon + ' ' + sportName(sp(id))).join(', ')}`) : null)),
+          h('p', { class: 'muted small' }, `(${t('ex_sample')})`))
+          : h('p', { class: 'muted' }, t('ex_setProfile'))),
+      card(`📅 ${t('ex_events')}`,
+        ...sampleEvents().map((ev) => {
+          const L = loc(ev);
+          const on = joined.has(ev.id);
+          return h('div', { class: 'event' },
+            h('div', {}, h('b', {}, `${ev.icon} ${L.title}`)),
+            h('div', { class: 'small muted' }, `${fmt.format(ev.at)} · ${ev.online ? '💻 ' + t('ex_online') : '📍 ' + L.place}`),
+            h('div', { class: 'small' }, '🗣️ ' + ev.langs.map(langName).join(' / ') + (sp(ev.sport) ? `  ·  ${sp(ev.sport).icon} ${sportName(sp(ev.sport))}` : '')),
+            h('button', { class: on ? 'btn small on' : 'btn small', onclick: () => save({ events: on ? [...joined].filter((x) => x !== ev.id) : [...joined, ev.id] }) },
+              on ? t('ex_joined') : t('ex_join')));
+        }),
+        h('p', { class: 'muted small' }, `(${t('ex_sample')})`)),
+      h('h2', { class: 'section' }, '🏅 ' + t('ex_worldSports')),
+      h('div', { class: 'sport-grid' }, ...['sepaktakraw', 'kabaddi', 'baseball', 'surf', 'dance', 'esports'].map((id) =>
+        h('a', { class: 'sport', href: '#sport' }, h('span', { class: 'ico' }, sp(id).icon), sportName(sp(id))))),
     );
   },
 
@@ -548,6 +625,9 @@ const VIEWS = {
     return h('div', {},
       h('h1', {}, t('tm_title')),
       h('p', { class: 'muted' }, t('tm_lead')),
+      h('div', { class: 'btn-row' },
+        h('a', { href: 'company.html', class: 'btn ghost small' }, `🏢 ${t('tm_console')}`),
+        h('a', { href: 'admin.html', class: 'btn ghost small' }, `🛠️ ${t('tm_adminConsole')}`)),
       h('div', { class: 'row2' },
         kpi(t('tm_members'), all.length),
         kpi(t('tm_participation'), `${total.participation}%`),
@@ -592,7 +672,7 @@ function kpi(label, value, sub) {
 }
 
 function exerciseCard(e, done) {
-  const L = e[getLang()];
+  const L = loc(e);
   let timer = null;
   const time = h('span', { class: 'timer' }, `${e.sec}${t('mn_sec')}`);
   const doneBtn = h('button', {
@@ -783,8 +863,8 @@ function demoTeams() {
 }
 
 // ---------- Boot ----------
-document.getElementById('langBtn').addEventListener('click', () => {
-  setLang(getLang() === 'ja' ? 'en' : 'ja');
+document.getElementById('langSel').addEventListener('change', (e) => {
+  setLang(e.target.value);
   route();
 });
 document.documentElement.lang = getLang();

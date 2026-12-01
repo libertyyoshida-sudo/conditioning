@@ -1,8 +1,8 @@
 // Service worker: offline app shell + cache the on-device AI model after first use.
-const VERSION = 'cond-v4';
+const VERSION = 'cond-v5';
 const SHELL = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
-  'js/app.js', 'js/i18n.js', 'js/store.js', 'js/ui.js', 'js/logic.js', 'js/exercises.js', 'js/sports.js', 'js/pose.js', 'js/avatar.js', 'data/motions.json',
+  'js/app.js', 'js/i18n.js', 'js/i18n-more.js', 'js/exchange.js', 'js/store.js', 'js/ui.js', 'js/logic.js', 'js/exercises.js', 'js/sports.js', 'js/pose.js', 'js/avatar.js', 'data/motions.json',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -16,6 +16,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
+  // Never cache API or auth traffic (authenticated, per-user data).
+  if (/\/(v1|neondb)\//.test(url.pathname)) return;
   const isModel = url.pathname.includes('/vendor/');
   if (isModel) {
     // cache first for large model/wasm files (vendored, versioned)

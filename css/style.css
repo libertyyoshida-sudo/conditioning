@@ -41,7 +41,7 @@ a { color: var(--navy); }
 
 .tabbar {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 5;
-  display: grid; grid-template-columns: repeat(6, 1fr);
+  display: grid; grid-template-columns: repeat(7, 1fr);
   background: #fff; border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -202,3 +202,13 @@ textarea, input[type=number] { width: 100%; border: 1.5px solid var(--line); bor
 .tbl-dept { font-size: .78rem; }
 .tbl-dept td:first-child { white-space: nowrap; }
 .tbl-dept th { font-size: .7rem; padding: 6px 2px; }
+
+/* International exchange */
+.buddy, .event { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 4px; }
+.buddy:first-of-type, .event:first-of-type { border-top: 0; }
+.buddy-head { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; }
+.event .btn { justify-self: start; }
+.cinput { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: #fff; }
+.bar-row.accent { font-weight: 700; }
+select.lang { appearance: none; -webkit-appearance: none; cursor: pointer; }
+select.lang option { color: #1d2433; }

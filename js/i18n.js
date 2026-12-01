@@ -1,4 +1,5 @@
-// Japanese / English strings.
+// UI strings. ja/en are complete; other languages (i18n-more.js) cover the main screens and fall back to English.
+import { MORE, SPORT_NAMES } from './i18n-more.js';
 export const STR = {
   ja: {
     appName: 'Conditioning',
@@ -98,6 +99,17 @@ export const STR = {
     wb_due: '今週のWellbeingチェックがまだです', wb_answer: '回答する', wb_last: '最新',
     kpi_title: '健康経営の指標（直近30日）', kpi_cond: 'コンディション', kpi_post: '姿勢', kpi_wb: 'Wellbeing (WHO-5)', kpi_pres: 'プレゼンティーズム', kpi_abs: 'アブセンティーズム', kpi_absUnit: '日',
     tm_who5: '平均Wellbeing', tm_abs: '平均欠勤日数/月', tm_lossBreak: 'うちプレゼンティーズム {p} / アブセンティーズム {a}',
+    nav_world: '交流',
+    ex_title: '国際交流 × コンディショニング', ex_lead: '世界の仲間と一緒に整えよう。スポーツと言葉でつながる、やらまいか！',
+    ex_profile: 'わたしの交流プロフィール', ex_country: '出身・ルーツ', ex_speak: '話せる言語', ex_learn: '学びたい言語', ex_sports: '好きなスポーツ',
+    ex_phrase: '今日のひとこと', ex_phraseLead: '一緒に体を動かすときに使えるフレーズ。学びたい言語で言ってみよう。',
+    ex_relay: 'ワールド・ストレッチ・リレー（今週）', ex_relayLead: 'メニューを1つ終えるごとに、あなたの国・地域に1ポイント。',
+    ex_yourPts: 'あなたの今週のポイント', ex_pts: 'pt',
+    ex_buddies: 'おすすめ交流バディ', ex_buddiesLead: 'スポーツと言語の相性でおすすめします。実際に会うのは交流イベントで（個人の連絡先は共有しません）。',
+    ex_teaches: '教えられる', ex_wants: '学びたい', ex_common: '共通のスポーツ',
+    ex_events: '交流イベント', ex_join: '参加する', ex_joined: '✓ 参加予定', ex_online: 'オンライン',
+    ex_sample: 'サンプル表示', ex_setProfile: 'プロフィールを設定するとおすすめが表示されます', ex_worldSports: '世界のスポーツで整える',
+    tm_console: '企業管理画面（名簿・人事連携・請求）', tm_adminConsole: 'システム管理画面（料金・請求・入金）',
     lang: 'English', reset: 'データをすべて削除', resetConfirm: '本当にすべてのデータを削除しますか？',
     install: 'ホーム画面に追加すると、アプリのように使えます',
   },
@@ -189,21 +201,63 @@ export const STR = {
     wb_due: "This week's wellbeing check is due", wb_answer: 'Answer', wb_last: 'Latest',
     kpi_title: 'Wellness KPIs (last 30 days)', kpi_cond: 'Condition', kpi_post: 'Posture', kpi_wb: 'Wellbeing (WHO-5)', kpi_pres: 'Presenteeism', kpi_abs: 'Absenteeism', kpi_absUnit: 'days',
     tm_who5: 'Avg. wellbeing', tm_abs: 'Avg. absent days / month', tm_lossBreak: 'Presenteeism {p} / Absenteeism {a}',
+    nav_world: 'World',
+    ex_title: 'International exchange × Conditioning', ex_lead: 'Tune up with friends from around the world. Connect through sports and languages. Let’s do it!',
+    ex_profile: 'My exchange profile', ex_country: 'Home country / roots', ex_speak: 'Languages I speak', ex_learn: 'Languages I want to learn', ex_sports: 'Favorite sports',
+    ex_phrase: 'Phrase of the day', ex_phraseLead: 'Handy phrases for moving together. Try saying it in the language you are learning.',
+    ex_relay: 'World Stretch Relay (this week)', ex_relayLead: 'Each routine you finish adds 1 point to your country or region.',
+    ex_yourPts: 'Your points this week', ex_pts: 'pts',
+    ex_buddies: 'Suggested exchange buddies', ex_buddiesLead: 'Matched by sports and languages. You meet at exchange events (personal contact details are never shared).',
+    ex_teaches: 'Can teach', ex_wants: 'Wants to learn', ex_common: 'Sports in common',
+    ex_events: 'Exchange events', ex_join: 'Join', ex_joined: '✓ Joining', ex_online: 'Online',
+    ex_sample: 'Sample', ex_setProfile: 'Set up your profile to see suggestions', ex_worldSports: 'Conditioning through world sports',
+    tm_console: 'Company console (roster, HR sync, billing)', tm_adminConsole: 'Platform admin (pricing, invoices, payments)',
     lang: '日本語', reset: 'Delete all data', resetConfirm: 'Delete all data?',
     install: 'Add to Home Screen to use it like an app',
   },
 };
 
-let lang = localStorage.getItem('cond.lang') || (navigator.language?.startsWith('ja') ? 'ja' : 'en');
+Object.assign(STR, MORE);
+export const LANGS = [
+  ['ja', '日本語'], ['en', 'English'], ['pt', 'Português'], ['es', 'Español'], ['tl', 'Filipino'], ['vi', 'Tiếng Việt'],
+  ['zh', '简体中文'], ['ko', '한국어'], ['id', 'Bahasa Indonesia'], ['ne', 'नेपाली'],
+];
+const pick = () => {
+  const saved = localStorage.getItem('cond.lang');
+  if (saved && STR[saved]) return saved;
+  for (const l of navigator.languages || [navigator.language || '']) {
+    const c = (l || '').slice(0, 2).toLowerCase();
+    if (c === 'fil') return 'tl';
+    if (STR[c]) return c;
+  }
+  return 'en';
+};
+let lang = pick();
 
 export function t(key) {
-  return STR[lang][key] ?? STR.ja[key] ?? key;
+  return STR[lang]?.[key] ?? STR.en[key] ?? STR.ja[key] ?? key;
+}
+/** Localized content object: {ja:{...}, en:{...}, pt?:{...}} -> fields for the current language, falling back to English. */
+export function loc(o) {
+  if (!o) return {};
+  return lang === 'ja' || lang === 'en' ? o[lang] : { ...o.en, ...(o[lang] || {}) };
+}
+export function sportName(sp) {
+  return SPORT_NAMES[lang]?.[sp.id] ?? loc(sp).name;
 }
 export function getLang() {
   return lang;
 }
 export function setLang(l) {
+  if (!STR[l]) return;
   lang = l;
   localStorage.setItem('cond.lang', l);
   document.documentElement.lang = l;
+}
+/** Localized region / language names via Intl (no translation tables needed). */
+export function regionName(code) {
+  try { return new Intl.DisplayNames([lang], { type: 'region' }).of(code); } catch { return code; }
+}
+export function langName(code) {
+  try { return new Intl.DisplayNames([lang], { type: 'language' }).of(code === 'tl' ? 'fil' : code); } catch { return code; }
 }
