@@ -262,6 +262,8 @@ export function teamAggregate(members, minGroup = 5) {
     score: mean('score'),
     presenteeism: mean('presenteeism'),
     posture: mean('posture'),
+    who5: mean('who5'),
+    absentDays: mean('absentDays'),
     participation: Math.round((members.filter((m) => m.checkedIn).length / members.length) * 100),
     pains: Object.entries(painCounts).sort((a, b) => b[1] - a[1]).map(([k, c]) => [k, Math.round((c / members.length) * 100)]),
   };
@@ -284,4 +286,40 @@ export function baSummary(entries) {
     maxGain: Math.max(...gains),
     best: { before: best.before, after: best.after },
   };
+}
+
+// ---------- Wellbeing & absenteeism ----------
+/** WHO-5 Well-Being Index: 5 items rated 0-5 → 0-100 (≤50 = low wellbeing, ≤28 = consider screening). */
+export function who5Score(answers) {
+  if (!answers || answers.length !== 5 || answers.some((a) => a == null)) return null;
+  return answers.reduce((s, a) => s + clamp(Number(a), 0, 5), 0) * 4;
+}
+export function who5Band(score) {
+  if (score == null) return 'na';
+  if (score > 50) return 'good';
+  if (score > 28) return 'care';
+  return 'low';
+}
+
+export const ABSENCE_DAYS = { none: 0, late: 0.5, absent: 1 };
+
+/** Health-related absence days over the given dates (late/early leave = 0.5, sick day = 1). */
+export function absenteeismDays(checkins, dates) {
+  return dates.reduce((s, d) => s + (ABSENCE_DAYS[checkins[d]?.absence] || 0), 0);
+}
+
+/** Mean of a numeric field across check-ins on the given dates. */
+export function meanOf(checkins, dates, key) {
+  const v = dates.map((d) => checkins[d]?.[key]).filter((x) => x != null);
+  return v.length ? Math.round(avg(v) * 10) / 10 : null;
+}
+
+/**
+ * Yearly productivity loss estimate (yen) for a group.
+ * presenteeismPct: avg loss %, absentDaysPerMonth: avg per person, salary: yearly per person.
+ */
+export function productivityLoss({ n, presenteeismPct, absentDaysPerMonth, salary = 5_000_000, workDays = 245 }) {
+  const pres = (presenteeismPct / 100) * salary * n;
+  const abs = absentDaysPerMonth * 12 * (salary / workDays) * n;
+  return { presenteeism: Math.round(pres), absenteeism: Math.round(abs), total: Math.round(pres + abs) };
 }

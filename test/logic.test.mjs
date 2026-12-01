@@ -108,3 +108,33 @@ test('recommendations and sport routines reference real exercises', () => {
   assert.ok(r.every((e) => e.targets.includes('lowback')));
   assert.equal(recommend({}).length, 4);
 });
+
+import { who5Score, who5Band, absenteeismDays, productivityLoss, meanOf } from '../js/logic.js';
+import { SCENES } from '../js/exercises.js';
+
+test('WHO-5', () => {
+  assert.equal(who5Score([5, 5, 5, 5, 5]), 100);
+  assert.equal(who5Score([3, 3, 2, 2, 3]), 52);
+  assert.equal(who5Score([3, 3, null, 2, 3]), null);
+  assert.equal(who5Band(52), 'good');
+  assert.equal(who5Band(40), 'care');
+  assert.equal(who5Band(20), 'low');
+});
+
+test('absenteeism and productivity loss', () => {
+  const c = { a: { absence: 'absent', presenteeism: 20 }, b: { absence: 'late', presenteeism: 40 }, c: { absence: 'none' } };
+  assert.equal(absenteeismDays(c, ['a', 'b', 'c', 'x']), 1.5);
+  assert.equal(meanOf(c, ['a', 'b', 'c'], 'presenteeism'), 30);
+  const l = productivityLoss({ n: 10, presenteeismPct: 20, absentDaysPerMonth: 0.5, salary: 4_900_000, workDays: 245 });
+  assert.equal(l.presenteeism, 9_800_000);
+  assert.equal(l.absenteeism, 1_200_000);
+});
+
+test('every exercise has a scene and both languages', () => {
+  for (const e of EXERCISES) {
+    assert.ok(e.scenes?.length && e.scenes.every((s) => SCENES.includes(s)), e.id);
+    assert.ok(e.ja.name && e.en.name && e.ja.steps && e.en.steps, e.id);
+  }
+  assert.ok(EXERCISES.filter((e) => e.scenes.includes('train')).length >= 4);
+  assert.ok(EXERCISES.filter((e) => e.scenes.includes('face')).length >= 4);
+});

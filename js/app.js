@@ -1,11 +1,12 @@
 import { t, getLang, setLang } from './i18n.js';
 import { store } from './store.js';
 import { h, lineChart, baBars, toast } from './ui.js';
-import { EXERCISES, recommend } from './exercises.js';
+import { EXERCISES, SCENES, recommend } from './exercises.js';
 import { SPORTS } from './sports.js';
 import {
   conditionScore, scoreBand, presenteeismLoss, frontMetrics, sideMetrics, postureScore,
   metricLevel, parseHealthExport, streak, isoDate, teamAggregate, baSummary,
+  who5Score, who5Band, absenteeismDays, meanOf, productivityLoss,
 } from './logic.js';
 import { detectPose, drawSkeleton, loadLandmarker } from './pose.js';
 import { motionPlayer } from './avatar.js';
@@ -28,7 +29,7 @@ const lastNDates = (n) => {
 const TABS = [
   ['home', '🏠'], ['checkin', '☀️'], ['posture', '🧍'], ['menu', '🤸'], ['sport', '🏅'], ['records', '📈'],
 ];
-const PAINS = ['neck', 'shoulder', 'back', 'lowback', 'hip', 'knee', 'ankle', 'head', 'eye', 'wrist'];
+const PAINS = ['neck', 'shoulder', 'roundShoulder', 'back', 'lowback', 'hip', 'knee', 'ankle', 'head', 'eye', 'wrist', 'stress', 'face'];
 
 // ---------- Router ----------
 function route() {
@@ -46,6 +47,60 @@ function route() {
 }
 
 // ---------- Helpers ----------
+function latestWho5() {
+  const w = store.get().who5 || {};
+  const d = Object.keys(w).sort().pop();
+  return d ? { date: d, ...w[d] } : null;
+}
+function who5Due() {
+  const l = latestWho5();
+  return !l || (new Date(today()) - new Date(l.date)) / 864e5 >= 7;
+}
+function kpis30() {
+  const c = store.get().checkins;
+  const dates = lastNDates(30);
+  return {
+    who5: latestWho5()?.score ?? null,
+    pres: meanOf(c, dates, 'presenteeism'),
+    abs: absenteeismDays(c, dates),
+  };
+}
+let celebrateTimer = 0;
+function celebrate(text = t('yaramaika')) {
+  document.querySelector('.celebrate')?.remove();
+  const colors = ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#00c7be', '#007aff', '#af52de'];
+  const el = h('div', { class: 'celebrate' }, h('div', { class: 'shout' }, text, ' 💪'),
+    ...Array.from({ length: 36 }, (_, i) =>
+      h('i', { style: `left:${Math.random() * 100}%;background:${colors[i % 7]};animation-delay:${Math.random() * 0.3}s;transform:rotate(${Math.random() * 360}deg)` })));
+  document.body.append(el);
+  navigator.vibrate?.([60, 40, 120]);
+  clearTimeout(celebrateTimer);
+  celebrateTimer = setTimeout(() => el.remove(), 1800);
+}
+function who5Card(onDone) {
+  const ans = [null, null, null, null, null];
+  const btn = h('button', { class: 'btn', disabled: true, onclick: () => {
+    const score = who5Score(ans);
+    store.saveWho5(today(), { answers: [...ans], score });
+    toast(`WHO-5: ${score}`);
+    onDone?.();
+  } }, t('save'));
+  return card(`🌈 ${t('wb_title')}`,
+    h('p', { class: 'muted small' }, t('wb_lead')),
+    ...[1, 2, 3, 4, 5].map((q, qi) =>
+      h('div', { class: 'wb-q' },
+        h('label', {}, `${q}. ${t(`wb_q${q}`)}`),
+        h('div', { class: 'seg seg6' }, ...[0, 1, 2, 3, 4, 5].map((a) =>
+          h('button', { type: 'button', title: t(`wb_a${a}`), onclick: (e) => {
+            e.currentTarget.parentElement.querySelectorAll('button').forEach((b) => b.classList.remove('on'));
+            e.currentTarget.classList.add('on');
+            ans[qi] = a;
+            btn.disabled = ans.some((x) => x == null);
+          } }, a))),
+        h('div', { class: 'scale-labels' }, h('span', {}, t('wb_a0')), h('span', {}, t('wb_a5'))))),
+    btn);
+}
+
 function latestPostureByView() {
   const out = {};
   for (const p of store.get().posture) out[p.view] = p;
@@ -112,7 +167,8 @@ const VIEWS = {
     const sport = SPORTS.find((s) => s.id === d.profile?.sport);
     const ba = baSummary(d.ba);
     return h('div', {},
-      h('p', { class: 'tagline' }, t('tagline')),
+      h('div', { class: 'hero' }, h('div', { class: 'hero-big' }, t('yaramaika')), h('div', {}, t('tagline'))),
+      who5Due() ? h('a', { href: '#checkin', class: 'notice' }, `🌈 ${t('wb_due')} → ${t('wb_answer')}`) : null,
       h('div', { class: 'row2' },
         h('div', { class: 'stat' }, h('div', { class: 'label' }, t('streak')), h('div', { class: 'big' }, st, h('small', {}, ` ${t('days')}`))),
         h('div', { class: 'stat' }, h('div', { class: 'label' }, t('mn_doneToday')), h('div', { class: 'big' }, (d.sessions[today()] || []).length)),
@@ -124,6 +180,15 @@ const VIEWS = {
             c.presenteeism != null ? h('p', { class: 'center muted' }, `${t('presenteeism')}: ${c.presenteeism}%`) : null,
             h('a', { href: '#checkin', class: 'btn ghost' }, t('redoCheckin')))
         : card(t('todayScore'), h('p', { class: 'center muted' }, t('notCheckedIn')), h('a', { href: '#checkin', class: 'btn' }, t('startCheckin'))),
+      (() => {
+        const k = kpis30();
+        const wb = k.who5;
+        return card(t('kpi_title'),
+          h('div', { class: 'row3' },
+            kpi(t('kpi_wb'), wb ?? '-', wb != null ? t(`wb_${who5Band(wb)}`) : null),
+            kpi(t('kpi_pres'), k.pres != null ? `${k.pres}%` : '-'),
+            kpi(t('kpi_abs'), `${k.abs}${t('kpi_absUnit')}`)));
+      })(),
       card(t('todayMenu') + (sport ? ` · ${sport.icon} ${sport[getLang()].name}` : ''),
         h('ol', { class: 'mini-list' }, ...rec.map((e) => h('li', {}, exName(e)))),
         h('a', { href: '#menu', class: 'btn' }, t('mn_start'))),
@@ -158,7 +223,7 @@ const VIEWS = {
     const f = {
       sleepHours: prev.sleepHours ?? 7, sleepQuality: prev.sleepQuality ?? 3, fatigue: prev.fatigue ?? 3,
       mood: prev.mood ?? 3, pains: [...(prev.pains || [])], painLevel: prev.painLevel ?? 2,
-      performance: prev.performance ?? 8, note: prev.note || '',
+      performance: prev.performance ?? 8, note: prev.note || '', absence: prev.absence || 'none',
     };
     const painBox = h('div', { class: 'chips' },
       ...PAINS.map((p) =>
@@ -181,16 +246,32 @@ const VIEWS = {
         h('label', {}, t('ci_pains')), painBox,
         h('label', {}, t('ci_painLevel')), scale('pl', f.painLevel, (v) => (f.painLevel = v), t('p1'), t('p5')),
         h('label', {}, t('ci_perf')), slider(f.performance, (v) => (f.performance = v), { min: 0, max: 10 }),
+        h('label', {}, t('ci_absence')),
+        h('div', { class: 'seg' }, ...['none', 'late', 'absent'].map((a) =>
+          h('button', { type: 'button', class: f.absence === a ? 'on' : '', onclick: (e) => {
+            e.currentTarget.parentElement.querySelectorAll('button').forEach((b) => b.classList.remove('on'));
+            e.currentTarget.classList.add('on');
+            f.absence = a;
+          } }, t(`abs_${a}`)))),
         h('label', {}, t('ci_note')), h('textarea', { rows: 2, oninput: (e) => (f.note = e.target.value) }, f.note),
         h('button', {
           class: 'btn', onclick: () => {
             const score = conditionScore(f);
             store.saveCheckin(today(), { ...f, score, presenteeism: presenteeismLoss(f.performance), at: Date.now() });
-            toast(t('saved'));
+            celebrate();
             location.hash = '#home';
           },
         }, t('save')),
       ),
+      (() => {
+        const box = h('div');
+        const result = () => {
+          const l = latestWho5();
+          return card(`🌈 ${t('wb_title')}`, h('div', { class: 'big center' }, l.score), h('p', { class: 'center muted small' }, `${t('wb_last')} ${l.date} · ${t(`wb_${who5Band(l.score)}`)}`));
+        };
+        box.append(who5Due() ? who5Card(() => box.replaceChildren(result())) : result());
+        return box;
+      })(),
     );
   },
 
@@ -324,15 +405,36 @@ const VIEWS = {
     const d = store.get();
     const done = new Set(d.sessions[today()] || []);
     const rec = todaysRecommendation();
-    const others = EXERCISES.filter((e) => !rec.includes(e));
+    const scene = new URLSearchParams(location.hash.split('?')[1] || '').get('scene') || 'all';
+    const list = h('div');
+    const ICON = { all: '✨', office: '🏢', train: '🚃', walk: '🚶', home: '🏠', face: '😊' };
+    const render = (sc) => {
+      if (sc === 'all') {
+        list.replaceChildren(
+          h('h2', { class: 'section' }, t('mn_recommended')),
+          ...rec.map((e) => exerciseCard(e, done)),
+          h('h2', { class: 'section' }, t('mn_all')),
+          ...EXERCISES.filter((e) => !rec.includes(e)).map((e) => exerciseCard(e, done)));
+      } else {
+        list.replaceChildren(
+          h('p', { class: 'scene-lead' }, `${ICON[sc]} ${t(`sc_lead_${sc}`)}`),
+          ...EXERCISES.filter((e) => e.scenes.includes(sc)).sort((a, b) => a.scenes.length - b.scenes.length).map((e) => exerciseCard(e, done)));
+      }
+    };
+    const chips = h('div', { class: 'chips scenes' }, ...['all', ...SCENES].map((sc) =>
+      h('button', { type: 'button', class: sc === scene ? 'chip on' : 'chip', onclick: (ev) => {
+        chips.querySelectorAll('button').forEach((b) => b.classList.remove('on'));
+        ev.currentTarget.classList.add('on');
+        history.replaceState(null, '', `#menu${sc === 'all' ? '' : `?scene=${sc}`}`);
+        render(sc);
+      } }, `${ICON[sc]} ${t(`sc_${sc}`)}`)));
+    render(scene);
     return h('div', {},
       h('h1', {}, t('mn_title')),
       baPanel(),
       h('p', { class: 'muted' }, t('mn_lead')),
-      h('h2', { class: 'section' }, t('mn_recommended')),
-      ...rec.map((e) => exerciseCard(e, done)),
-      h('h2', { class: 'section' }, t('mn_all')),
-      ...others.map((e) => exerciseCard(e, done)),
+      chips,
+      list,
     );
   },
 
@@ -399,6 +501,7 @@ const VIEWS = {
       [t('rc_score'), (x) => d.checkins[x]?.score, { min: 0, max: 100 }],
       [t('presenteeism') + ' (%)', (x) => d.checkins[x]?.presenteeism, { min: 0, max: 100, color: 'var(--warn)' }],
       [t('rc_posture'), (x) => postureByDate[x], { min: 0, max: 100, color: 'var(--navy)' }],
+      [t('kpi_wb'), (x) => d.who5?.[x]?.score, { min: 0, max: 100, color: '#af52de' }],
       ...fields.map((f) => [t(`rc_${f}`), (x) => d.metrics[x]?.[f], {}]),
     ].filter(([, get]) => dates.some((x) => get(x) != null));
     return h('div', {},
@@ -433,7 +536,8 @@ const VIEWS = {
     const demo = demoTeams();
     const all = demo.flatMap((x) => x.members);
     const total = teamAggregate(all);
-    const lossYen = Math.round((total.presenteeism / 100) * 5_000_000 * all.length / 10_000);
+    const loss = productivityLoss({ n: all.length, presenteeismPct: total.presenteeism, absentDaysPerMonth: total.absentDays });
+    const man = (y) => (getLang() === 'ja' ? `${Math.round(y / 10_000).toLocaleString()}万円` : `¥${(y / 1_000_000).toFixed(1)}M`);
     const BA = [
       { label: 'A', n: 7, before: 44.7, after: 59.3 },
       { label: 'B', n: 11, before: 52.3, after: 77.2 },
@@ -448,18 +552,21 @@ const VIEWS = {
         kpi(t('tm_members'), all.length),
         kpi(t('tm_participation'), `${total.participation}%`),
         kpi(t('tm_avgScore'), total.score),
-        kpi(t('tm_presenteeism'), `${total.presenteeism}%`)),
-      card(t('tm_cost'), h('div', { class: 'big center' }, getLang() === 'ja' ? `約 ${lossYen.toLocaleString()} 万円` : `≈ ¥${(lossYen / 100).toFixed(1)}M`),
+        kpi(t('tm_presenteeism'), `${total.presenteeism}%`),
+        kpi(t('tm_who5'), total.who5),
+        kpi(t('tm_abs'), `${total.absentDays}${t('kpi_absUnit')}`)),
+      card(t('tm_cost'), h('div', { class: 'big center' }, `≈ ${man(loss.total)}`),
+        h('p', { class: 'center small' }, t('tm_lossBreak').replace('{p}', man(loss.presenteeism)).replace('{a}', man(loss.absenteeism))),
         h('p', { class: 'muted small center' }, t('tm_costNote'))),
       card(t('tm_dept'),
-        h('table', { class: 'tbl' },
-          h('thead', {}, h('tr', {}, ...[t('tm_dept'), t('tm_members'), t('tm_avgScore'), t('tm_presenteeism'), t('tm_posture')].map((x) => h('th', {}, x)))),
+        h('table', { class: 'tbl tbl-dept' },
+          h('thead', {}, h('tr', {}, ...[t('tm_dept'), t('tm_members'), t('kpi_cond'), t('kpi_pres'), 'WHO-5', t('kpi_post')].map((x) => h('th', {}, x)))),
           h('tbody', {},
             ...demo.map((g) => {
               const a = teamAggregate(g.members);
               return a.hidden
-                ? h('tr', {}, h('td', {}, g.name), h('td', {}, a.n), h('td', { colspan: 3, class: 'muted small' }, t('tm_hidden')))
-                : h('tr', {}, h('td', {}, g.name), h('td', {}, a.n), h('td', {}, a.score), h('td', {}, `${a.presenteeism}%`), h('td', {}, a.posture));
+                ? h('tr', {}, h('td', {}, g.name), h('td', {}, a.n), h('td', { colspan: 4, class: 'muted small' }, t('tm_hidden')))
+                : h('tr', {}, h('td', {}, g.name), h('td', {}, a.n), h('td', {}, a.score), h('td', {}, `${a.presenteeism}%`), h('td', {}, a.who5), h('td', {}, a.posture));
             })))),
       card(t('tm_pains'),
         h('div', { class: 'bars' },
@@ -495,6 +602,7 @@ function exerciseCard(e, done) {
       done.has(e.id) ? done.delete(e.id) : done.add(e.id);
       doneBtn.className = done.has(e.id) ? 'btn small on' : 'btn small ghost';
       doneBtn.textContent = done.has(e.id) ? `✓ ${t('mn_done')}` : t('mn_done');
+      if (done.has(e.id)) celebrate();
     },
   }, done.has(e.id) ? `✓ ${t('mn_done')}` : t('mn_done'));
   const startBtn = h('button', {
@@ -544,7 +652,7 @@ function baPanel() {
           class: 'btn', onclick: () => {
             store.updateBA(pending.id, { after });
             const diff = after - pending.before;
-            toast(`${pending.before} → ${after} (${diff >= 0 ? '+' : ''}${diff})`);
+            celebrate(`${pending.before} → ${after} ${diff >= 0 ? '+' : ''}${diff}!`);
             route();
           },
         }, t('ba_finish')),
@@ -633,10 +741,10 @@ function makeThumb(canvas) {
 function exportCsv() {
   const d = store.get();
   const dates = [...new Set([...Object.keys(d.checkins), ...Object.keys(d.metrics), ...Object.keys(d.sessions)])].sort();
-  const cols = ['date', 'score', 'presenteeism', 'sleepHours_checkin', 'sleepQuality', 'fatigue', 'mood', 'pains', 'weight', 'steps', 'sleepHours', 'restingHr', 'hrv', 'exercises'];
+  const cols = ['date', 'score', 'presenteeism', 'sleepHours_checkin', 'sleepQuality', 'fatigue', 'mood', 'pains', 'absence', 'who5', 'weight', 'steps', 'sleepHours', 'restingHr', 'hrv', 'exercises'];
   const rows = dates.map((x) => {
     const c = d.checkins[x] || {}, m = d.metrics[x] || {};
-    return [x, c.score, c.presenteeism, c.sleepHours, c.sleepQuality, c.fatigue, c.mood, (c.pains || []).join('|'),
+    return [x, c.score, c.presenteeism, c.sleepHours, c.sleepQuality, c.fatigue, c.mood, (c.pains || []).join('|'), c.absence, d.who5?.[x]?.score,
       m.weight, m.steps, m.sleepHours, m.restingHr, m.hrv, (d.sessions[x] || []).join('|')];
   });
   const csv = [cols, ...rows].map((r) => r.map((v) => (v == null ? '' : `"${String(v).replace(/"/g, '""')}"`)).join(',')).join('\n');
@@ -650,8 +758,8 @@ function demoTeams() {
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const ja = getLang() === 'ja';
   const defs = [
-    [ja ? '営業部' : 'Sales', 18, 68, ['lowback', 'neck', 'shoulder']],
-    [ja ? '総務・経理' : 'Admin & Finance', 9, 63, ['shoulder', 'eye', 'head', 'neck']],
+    [ja ? '営業部' : 'Sales', 18, 68, ['lowback', 'neck', 'shoulder', 'stress']],
+    [ja ? '総務・経理' : 'Admin & Finance', 9, 63, ['shoulder', 'roundShoulder', 'eye', 'head', 'neck']],
     [ja ? '物流センター' : 'Logistics', 22, 61, ['lowback', 'knee', 'back']],
     [ja ? '製造' : 'Manufacturing', 15, 65, ['lowback', 'wrist', 'knee']],
     [ja ? '新規事業室' : 'New Ventures', 3, 72, ['neck']],
@@ -662,6 +770,8 @@ function demoTeams() {
       score: Math.round(base + (rnd() - 0.5) * 30),
       presenteeism: Math.round(10 + rnd() * 30),
       posture: Math.round(55 + rnd() * 35),
+      who5: Math.round(36 + rnd() * 44),
+      absentDays: Math.round(rnd() * rnd() * 3 * 10) / 10,
       checkedIn: rnd() < 0.78,
       pains: pains.filter(() => rnd() < 0.45),
     })),

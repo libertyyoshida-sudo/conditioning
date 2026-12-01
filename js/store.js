@@ -8,6 +8,7 @@ const empty = () => ({
   metrics: {}, // date -> {weight, steps, restingHr, sleepHours, hrv}
   ba: [], // [{id, date, before, after, sport}]  subjective 0-100 before/after a routine
   profile: { sport: null },
+  who5: {}, // date -> {answers[5], score}
 });
 
 let data = load();
@@ -73,6 +74,10 @@ export const store = {
   },
   deleteBA(id) {
     data.ba = data.ba.filter((x) => x.id !== id);
+    persist();
+  },
+  saveWho5(date, w) {
+    data.who5 = { ...(data.who5 || {}), [date]: w };
     persist();
   },
   setProfile(p) {
