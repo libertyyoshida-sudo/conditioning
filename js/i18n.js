@@ -248,7 +248,7 @@ export const STR = {
 Object.assign(STR, MORE);
 export const LANGS = [
   ['ja', '日本語'], ['en', 'English'], ['pt', 'Português'], ['es', 'Español'], ['tl', 'Filipino'], ['vi', 'Tiếng Việt'],
-  ['zh', '简体中文'], ['ko', '한국어'], ['id', 'Bahasa Indonesia'], ['ne', 'नेपाली'], ['bn', 'বাংলা'],
+  ['zh', '简体中文'], ['ko', '한국어'], ['id', 'Bahasa Indonesia'], ['ne', 'नेपाली'], ['bn', 'বাংলা'], ['fr', 'Français'], ['ar', 'العربية'],
 ];
 const pick = () => {
   const saved = localStorage.getItem('cond.lang');
@@ -281,7 +281,10 @@ export function setLang(l) {
   lang = l;
   localStorage.setItem('cond.lang', l);
   document.documentElement.lang = l;
+  document.documentElement.dir = dirOf(l);
 }
+/** Right-to-left scripts (Arabic). */
+export const dirOf = (l) => (['ar'].includes(l) ? 'rtl' : 'ltr');
 /** Localized region / language names via Intl (no translation tables needed). */
 export function regionName(code) {
   try { return new Intl.DisplayNames([lang], { type: 'region' }).of(code); } catch { return code; }

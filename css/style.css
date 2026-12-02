@@ -228,3 +228,8 @@ a.stat.link { text-decoration: none; color: inherit; display: block; }
 label.check { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: .9rem; }
 p.error { color: #c0392b; min-height: 1em; }
 .pt-balance { text-align: center; font-size: 3rem; font-weight: 900; margin: 6px 0 10px; } .pt-balance small { font-size: 1rem; color: var(--muted); }
+/* Arabic phrases inside a left-to-right page (and vice versa) keep their own direction */
+[lang="ar"]:not(html) { direction: rtl; unicode-bidi: isolate; }
+html[dir="rtl"] [lang]:not([lang="ar"]):not(html) { direction: ltr; unicode-bidi: isolate; }
+html[dir="rtl"] .hero::after { right: auto; left: 14px; transform: rotate(-12deg) scaleX(-1); }
+html[dir="rtl"] .hero-big { transform-origin: right; transform: rotate(2deg); }

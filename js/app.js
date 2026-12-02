@@ -1,4 +1,4 @@
-import { t, getLang, setLang, loc, sportName, LANGS, regionName, langName } from './i18n.js';
+import { t, getLang, setLang, dirOf, loc, sportName, LANGS, regionName, langName } from './i18n.js';
 import { COUNTRIES, LANG_CODES, flag, phraseOfDay, matchBuddies, sampleEvents, relayBoard } from './exchange.js';
 import { store } from './store.js';
 import { h, lineChart, baBars, toast } from './ui.js';
@@ -1038,6 +1038,7 @@ document.getElementById('langSel').addEventListener('change', (e) => {
   route();
 });
 document.documentElement.lang = getLang();
+document.documentElement.dir = dirOf(getLang());
 window.addEventListener('hashchange', route);
 route();
 
