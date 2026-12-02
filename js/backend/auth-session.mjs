@@ -7,12 +7,14 @@ const email=/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 const jwt=/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 const loadSdk=async()=>(await import('./neon-auth.mjs')).createAuthClient(AUTH_URL);
 const code=s=>s===401?'invalid_credentials':s===403?'unverified':s===429?'rate_limited':s===400||s===422?'invalid':'unavailable';
+// Better Auth error codes, used when the SDK does not surface an HTTP status.
+const byCode=e=>({INVALID_EMAIL_OR_PASSWORD:'invalid_credentials',EMAIL_NOT_VERIFIED:'unverified',INVALID_OTP:'invalid',OTP_EXPIRED:'invalid',TOO_MANY_ATTEMPTS:'rate_limited'})[e?.code]??(/invalid email or password/i.test(e?.message||'')?'invalid_credentials':/not verified/i.test(e?.message||'')?'unverified':undefined);
 export function createAuthSession({enabled=AUTH_ENABLED,loadClient=loadSdk}={}){
  let client;
  const get=async()=>client??=await loadClient();
  const run=async fn=>{
   if(!enabled)return {ok:false,error:'disabled'};
-  try{const r=await fn(await get());return r?.error?{ok:false,error:code(r.error.status),status:r.error.status,detail:String(r.error.code||r.error.message||'').slice(0,80)}:{ok:true};}
+  try{const r=await fn(await get());return r?.error?{ok:false,error:byCode(r.error)??code(r.error.status),status:r.error.status,detail:String(r.error.code||r.error.message||'').slice(0,80)}:{ok:true};}
   catch(e){return {ok:false,error:'unavailable',status:0,detail:String(e?.message||'').slice(0,80)};}
  };
  const norm=v=>String(v??'').trim().toLowerCase();
