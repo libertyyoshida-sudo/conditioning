@@ -86,16 +86,20 @@ function render(){
 
 // ---------------------------------------------------------------- sign in (live only)
 function signIn(){
- const email=inp({type:'email',autocomplete:'email'}),pw=inp({type:'password',autocomplete:'current-password'}),name=inp({}),otp=inp({inputmode:'numeric',maxlength:6});
+ const email=inp({type:'email',autocomplete:'email'}),pw=inp({type:'password',autocomplete:'current-password'}),pw2=inp({type:'password',autocomplete:'new-password'}),name=inp({}),otp=inp({inputmode:'numeric',maxlength:6});
  const box=msgBox();let mode='in';
+ // Show/hide toggle so the user can check what they typed.
+ const show=h('label',{class:'small',style:'display:flex;gap:6px;align-items:center;font-weight:400;margin:6px 0 0'},
+  h('input',{type:'checkbox',onchange:e=>{pw.type=pw2.type=e.target.checked?'text':'password';}}),'パスワードを表示する');
  const draw=()=>main.replaceChildren(h('div',{class:'card signin'},h('h2',{},mode==='in'?'ログイン':mode==='up'?'アカウント作成':'メール認証'),
-  mode!=='otp'?[field('メールアドレス',email),field('パスワード（8文字以上）',pw)]:null,mode==='up'?field('お名前',name):null,mode==='otp'?field('メールに届いた6桁のコード',otp):null,
+  mode!=='otp'?[field('メールアドレス',email),field('パスワード（8文字以上）',pw)]:null,mode==='up'?field('パスワード（確認のためもう一度）',pw2):null,mode!=='otp'?show:null,
+  mode==='up'?field('お名前',name):null,mode==='otp'?field('メールに届いた6桁のコード',otp):null,
   h('button',{class:'btn',onclick:go},mode==='in'?'ログイン':mode==='up'?'登録してコードを送る':'認証する'),box,
   h('button',{class:'link',onclick:()=>{mode=mode==='in'?'up':'in';draw();}},mode==='in'?'はじめての方はこちら（アカウント作成）':'ログインに戻る')));
  const go=async()=>{
   let r;
   if(mode==='in'){r=await auth.signIn(email.value,pw.value);if(!r.ok&&r.error==='unverified'){await auth.resendVerification(email.value);mode='otp';draw();return say(box,true,'認証コードを送りました');}}
-  else if(mode==='up'){r=await auth.signUp(email.value,pw.value,name.value);if(r.ok){mode='otp';draw();return say(box,true,'認証コードを送りました');}}
+  else if(mode==='up'){if(pw.value!==pw2.value)return say(box,false,'2つのパスワードが一致していません。「パスワードを表示する」で確認してください');r=await auth.signUp(email.value,pw.value,name.value);if(r.ok){mode='otp';draw();return say(box,true,'認証コードを送りました');}}
   else{r=await auth.verifyEmail(email.value,otp.value);if(r.ok)r=await auth.signIn(email.value,pw.value);}
   if(r.ok)return boot();
   say(box,false,{invalid_credentials:'メールアドレスかパスワードが違います',invalid:'入力内容を確認してください',rate_limited:'しばらく待ってから再度お試しください'}[r.error]||`ログインできませんでした（${r.status||'通信エラー'}${r.detail?' / '+r.detail:''}）`);
