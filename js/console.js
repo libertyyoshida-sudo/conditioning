@@ -98,7 +98,7 @@ function signIn(){
   else if(mode==='up'){r=await auth.signUp(email.value,pw.value,name.value);if(r.ok){mode='otp';draw();return say(box,true,'認証コードを送りました');}}
   else{r=await auth.verifyEmail(email.value,otp.value);if(r.ok)r=await auth.signIn(email.value,pw.value);}
   if(r.ok)return boot();
-  say(box,false,{invalid_credentials:'メールアドレスかパスワードが違います',invalid:'入力内容を確認してください',rate_limited:'しばらく待ってから再度お試しください'}[r.error]||'ログインできませんでした');
+  say(box,false,{invalid_credentials:'メールアドレスかパスワードが違います',invalid:'入力内容を確認してください',rate_limited:'しばらく待ってから再度お試しください'}[r.error]||`ログインできませんでした（${r.status||'通信エラー'}${r.detail?' / '+r.detail:''}）`);
  };
  draw();
 }

@@ -12,8 +12,8 @@ export function createAuthSession({enabled=AUTH_ENABLED,loadClient=loadSdk}={}){
  const get=async()=>client??=await loadClient();
  const run=async fn=>{
   if(!enabled)return {ok:false,error:'disabled'};
-  try{const r=await fn(await get());return r?.error?{ok:false,error:code(r.error.status)}:{ok:true};}
-  catch{return {ok:false,error:'unavailable'};}
+  try{const r=await fn(await get());return r?.error?{ok:false,error:code(r.error.status),status:r.error.status,detail:String(r.error.code||r.error.message||'').slice(0,80)}:{ok:true};}
+  catch(e){return {ok:false,error:'unavailable',status:0,detail:String(e?.message||'').slice(0,80)};}
  };
  const norm=v=>String(v??'').trim().toLowerCase();
  const validPw=p=>typeof p==='string'&&p.length>=8&&p.length<=128;
