@@ -1,3 +1,4 @@
+import { earnEntry } from './points.js';
 // Local-only storage (localStorage). Nothing leaves the device.
 const KEY = 'cond.data.v1';
 
@@ -9,6 +10,8 @@ const empty = () => ({
   ba: [], // [{id, date, before, after, sport}]  subjective 0-100 before/after a routine
   profile: { sport: null },
   who5: {}, // date -> {answers[5], score}
+  points: [], // ledger: [{id, at, kind:'earn'|'give_out'|'give_in'|'grant'|'redeem', reason, ref, delta, counterparty, message}]
+  lingo: {}, // date -> ['lang:phraseId']
 });
 
 let data = load();
@@ -78,6 +81,23 @@ export const store = {
   },
   saveWho5(date, w) {
     data.who5 = { ...(data.who5 || {}), [date]: w };
+    persist();
+  },
+  /** Earn points for a healthy action; returns the points added (0 if already earned or capped). */
+  earn(reason, ref) {
+    const e = earnEntry(data.points || [], reason, ref);
+    if (!e) return 0;
+    (data.points ||= []).push(e);
+    persist();
+    return e.delta;
+  },
+  addPointsEntry(e) {
+    (data.points ||= []).push(e);
+    persist();
+  },
+  saveLingo(date, key) {
+    const l = ((data.lingo ||= {})[date] ||= []);
+    if (!l.includes(key)) l.push(key);
     persist();
   },
   setProfile(p) {

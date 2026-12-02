@@ -190,6 +190,59 @@ on('GET','/v1/admin/receivables',(s,_,b,q)=>{const d=q.asOf||today();const diff=
    d31_60:sum(i=>diff(i.dueDate)>=31&&diff(i.dueDate)<=60),d61_90:sum(i=>diff(i.dueDate)>=61&&diff(i.dueDate)<=90),d90plus:sum(i=>diff(i.dueDate)>90),credit};})
   .filter(r=>r.total>0||r.credit>0).sort((a,b)=>b.total-a.total);});
 
+// ---- Wellness points (mirrors api.points_* in conditioning-backend). Seeded lazily for older demo data.
+const DEF_RULES={checkin:5,session:2,posture:10,who5:10,event:20,lingo:1};
+function pts(s,cid){
+ s.points||={programs:{},ledger:[],rewards:[],redemptions:[]};
+ const P=s.points;
+ if(!P.programs[cid]){
+  P.programs[cid]={enabled:true,rules:{...DEF_RULES},dailyCap:50,maxGive:100};
+  const mem=s.members.filter(m=>m.companyId===cid&&m.status==='active');
+  const r=rng('pts'+cid);const ago=d=>new Date(Date.now()-d*864e5).toISOString();
+  mem.forEach((m,i)=>{for(let d=0;d<20;d++)if(r()<0.6)P.ledger.push({companyId:cid,memberId:m.id,kind:'earn',reason:['checkin','session','posture','who5','lingo'][d%5],delta:[5,2,10,10,1][d%5],at:ago(d)});});
+  const msgs=['朝のストレッチ会を企画してくれてありがとう！','腰痛対策のメニュー共有、助かりました','ベトナム語の数え方を教えてくれてありがとう','重い荷物を一緒に運んでくれて感謝です','チームの雰囲気を明るくしてくれてありがとう'];
+  for(let k=0;k<Math.min(8,mem.length*2);k++){const a=mem[(k*3)%mem.length],b=mem[(k*5+1)%mem.length];if(!a||!b||a===b)continue;const amt=[5,10,20][k%3],at=ago(k*2+0.3);
+   P.ledger.push({companyId:cid,memberId:a.id,kind:'give_out',reason:'give',delta:-amt,counterparty:b.id,message:msgs[k%5],at},{companyId:cid,memberId:b.id,kind:'give_in',reason:'give',delta:amt,counterparty:a.id,message:msgs[k%5],at});}
+  const rw=(title,cost,description,stock=null)=>({id:uid(),companyId:cid,title,cost,description,stock,active:true});
+  P.rewards.push(rw('マッサージ30分',300,'提携サロンで利用できます',20),rw('ジム1日利用券',500,'近隣ジムの1日券'),rw('ヘルシーランチ',150,'社食・提携店で利用'),rw('植樹に寄付',100,'1口=苗木1本'));
+  if(mem[2])P.redemptions.push({id:uid(),companyId:cid,rewardId:P.rewards.at(-2).id,memberId:mem[2].id,cost:150,status:'requested',note:null,at:ago(1)});
+ }
+ return P;
+}
+const pname=(s,id)=>s.members.find(m=>m.id===id)?.displayName||'—';
+const thisMonthIso=()=>today().slice(0,7);
+on('GET','/v1/companies/:id/points/settings',(s,[id])=>{company(s,id);const P=pts(s,id);const pr=P.programs[id];
+ const L=P.ledger.filter(l=>l.companyId===id),M=L.filter(l=>l.at.slice(0,7)===thisMonthIso());const sum=(a,f)=>a.filter(f).reduce((t,l)=>t+l.delta,0);
+ return {...pr,stats:{issuedThisMonth:sum(M,l=>['earn','grant'].includes(l.kind)),givesThisMonth:M.filter(l=>l.kind==='give_in').length,givenPointsThisMonth:sum(M,l=>l.kind==='give_in'),redeemedThisMonth:0-sum(M,l=>l.kind==='redeem')},
+  outstanding:sum(L,()=>true)};});
+on('POST','/v1/companies/:id/points/settings',(s,[id],b)=>{company(s,id);const pr=pts(s,id).programs[id];
+ if(b.rules)for(const [k,v] of Object.entries(b.rules)){if(!(k in DEF_RULES)||!Number.isInteger(v)||v<0||v>1000)fail('invalid');}
+ if(b.dailyCap!==undefined&&!(Number.isInteger(b.dailyCap)&&b.dailyCap>=0&&b.dailyCap<=10000))fail('invalid');
+ if(b.maxGive!==undefined&&!(Number.isInteger(b.maxGive)&&b.maxGive>=1&&b.maxGive<=10000))fail('invalid');
+ if(b.enabled!==undefined)pr.enabled=!!b.enabled;if(b.rules)pr.rules={...pr.rules,...b.rules};if(b.dailyCap!==undefined)pr.dailyCap=b.dailyCap;if(b.maxGive!==undefined)pr.maxGive=b.maxGive;
+ return ROUTES.find(r=>r.method==='GET'&&r.re.source.includes('points\\/settings')).fn(s,[id]);});
+on('POST','/v1/companies/:id/points/grant',(s,[id],b)=>{company(s,id);const P=pts(s,id);const amt=b.amount;
+ if(!Number.isInteger(amt)||amt===0||Math.abs(amt)>100000)fail('invalid');
+ const mem=s.members.filter(m=>m.companyId===id&&m.status==='active'&&m.linked&&(!b.memberIds||b.memberIds.includes(m.id)));
+ for(const m of mem)P.ledger.push({companyId:id,memberId:m.id,kind:amt>0?'grant':'adjust',reason:b.reason||'grant',delta:amt,message:b.message||null,at:new Date().toISOString()});
+ return {members:mem.length,amount:amt};});
+on('GET','/v1/companies/:id/points/feed',(s,[id])=>{company(s,id);return pts(s,id).ledger.filter(l=>l.companyId===id&&l.kind==='give_in').sort((a,b)=>a.at<b.at?1:-1).slice(0,50)
+ .map(l=>({at:l.at,amount:l.delta,message:l.message,from:pname(s,l.counterparty),to:pname(s,l.memberId)}));});
+on('GET','/v1/companies/:id/rewards',(s,[id])=>{company(s,id);return pts(s,id).rewards.filter(r=>r.companyId===id).sort((a,b)=>(b.active-a.active)||a.cost-b.cost).map(({companyId,...r})=>r);});
+on('POST','/v1/companies/:id/rewards',(s,[id],b)=>{company(s,id);const P=pts(s,id);
+ const ok=x=>x.title&&Number.isInteger(x.cost)&&x.cost>0&&(x.stock==null||(Number.isInteger(x.stock)&&x.stock>=0));
+ let r=b.id?P.rewards.find(x=>x.id===b.id&&x.companyId===id):null;if(b.id&&!r)fail('not_found');
+ const next={...(r||{id:uid(),companyId:id,active:true,stock:null,description:null}),...Object.fromEntries(Object.entries(b).filter(([k])=>['title','description','cost','stock','active'].includes(k)))};
+ if(!ok(next))fail('invalid');if(r)Object.assign(r,next);else P.rewards.push(next);return {id:next.id};});
+on('GET','/v1/companies/:id/redemptions',(s,[id])=>{company(s,id);const P=pts(s,id);
+ return P.redemptions.filter(x=>x.companyId===id).sort((a,b)=>(a.status==='requested'?0:1)-(b.status==='requested'?0:1)||(a.at<b.at?1:-1))
+  .map(x=>{const m=s.members.find(y=>y.id===x.memberId);return {id:x.id,reward:P.rewards.find(r=>r.id===x.rewardId)?.title,cost:x.cost,status:x.status,note:x.note,at:x.at,member:m?.displayName||'—',employeeCode:m?.employeeCode,email:m?.email};});});
+on('POST','/v1/companies/:id/redemptions',(s,[id],b)=>{company(s,id);const P=pts(s,id);if(!['fulfilled','cancelled'].includes(b.status))fail('invalid');
+ const x=P.redemptions.find(y=>y.id===b.id&&y.companyId===id);if(!x)fail('not_found');if(x.status!=='requested')fail('conflict');
+ x.status=b.status;x.note=b.note||null;
+ if(b.status==='cancelled'){P.ledger.push({companyId:id,memberId:x.memberId,kind:'refund',reason:'reward',delta:x.cost,at:new Date().toISOString()});const r=P.rewards.find(y=>y.id===x.rewardId);if(r&&r.stock!=null)r.stock++;}
+ return {id:x.id,status:x.status};});
+
 export function createDemoBackend(storage=globalThis.localStorage){
  let state;
  const load=()=>{if(state)return state;try{state=JSON.parse(storage?.getItem(KEY)||'null');}catch{state=null;}if(!state){state=seed();save();}return state;};

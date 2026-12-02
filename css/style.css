@@ -212,3 +212,19 @@ textarea, input[type=number] { width: 100%; border: 1.5px solid var(--line); bor
 .bar-row.accent { font-weight: 700; }
 select.lang { appearance: none; -webkit-appearance: none; cursor: pointer; }
 select.lang option { color: #1d2433; }
+
+/* Points & language training */
+a.stat.link { text-decoration: none; color: inherit; display: block; }
+.stat .phrase { font-size: 1.25rem; font-weight: 800; margin: 4px 0 2px; }
+.celebrate .shout-sub { font-size: 1.1rem; font-weight: 700; margin-top: 6px; text-align: center; }
+.celebrate .shout-sub small { font-weight: 500; opacity: .9; }
+.count-lingo { text-align: center; font-size: 1.6rem; padding: 8px; background: #fff7e0; border-radius: 12px; margin: 6px 0; }
+.card.lingo { padding: 14px; }
+.lingo-main { font-size: 1.5rem; font-weight: 800; }
+.feed, .reward, .hist-row { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid #eef0f5; }
+.reward, .hist-row { flex-direction: row; justify-content: space-between; align-items: center; gap: 8px; }
+.feed .pill { margin-left: 6px; background: #e8f8ee; color: #1a7f3c; border-radius: 999px; padding: 0 8px; font-size: .8rem; }
+.hist-row .plus { color: #1a7f3c; } .hist-row .minus { color: #c0392b; }
+label.check { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: .9rem; }
+p.error { color: #c0392b; min-height: 1em; }
+.pt-balance { text-align: center; font-size: 3rem; font-weight: 900; margin: 6px 0 10px; } .pt-balance small { font-size: 1rem; color: var(--muted); }

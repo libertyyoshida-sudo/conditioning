@@ -11,6 +11,8 @@ import {
 } from './logic.js';
 import { detectPose, drawSkeleton, loadLandmarker } from './pose.js';
 import { motionPlayer } from './avatar.js';
+import { RULES, DAILY_CAP, MAX_GIVE, balance, giveEntry, redeemEntry, monthStats } from './points.js';
+import { LINGO, LINGO_LANGS, CATS, byCat, NUMBERS, POSITIVE, targetLang, canSpeak, speak } from './lingo.js';
 
 const $main = document.getElementById('main');
 const $nav = document.getElementById('nav');
@@ -68,17 +70,32 @@ function kpis30() {
     abs: absenteeismDays(c, dates),
   };
 }
+/** Earn wellness points for a healthy action and show "+N pt". */
+function award(reason, ref) {
+  const n = store.earn(reason, ref);
+  if (n > 0) setTimeout(() => toast(`+${n} pt 🎁`), 400);
+  return n;
+}
+const learnLang = () => targetLang(store.get().profile, getLang());
+/** A positive phrase in the language being learned (shown and spoken on celebrations). */
+function cheer() {
+  const lang = learnLang();
+  const p = POSITIVE[Math.floor(Math.random() * POSITIVE.length)];
+  return { lang, text: p.t[lang], roman: p.r[lang], mean: p.t[getLang()] || p.t.en };
+}
 let celebrateTimer = 0;
-function celebrate(text = t('yaramaika')) {
+function celebrate(text = t('yaramaika'), phrase = null) {
   document.querySelector('.celebrate')?.remove();
   const colors = ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#00c7be', '#007aff', '#af52de'];
-  const el = h('div', { class: 'celebrate' }, h('div', { class: 'shout' }, text, ' 💪'),
+  const el = h('div', { class: 'celebrate' }, h('div', { class: 'shout' }, text, ' 💪',
+    phrase ? h('div', { class: 'shout-sub', lang: phrase.lang }, `🗣️ ${phrase.text}`, phrase.roman ? h('small', {}, ` (${phrase.roman})`) : null, h('small', {}, ` = ${phrase.mean}`)) : null),
     ...Array.from({ length: 36 }, (_, i) =>
       h('i', { style: `left:${Math.random() * 100}%;background:${colors[i % 7]};animation-delay:${Math.random() * 0.3}s;transform:rotate(${Math.random() * 360}deg)` })));
   document.body.append(el);
   navigator.vibrate?.([60, 40, 120]);
   clearTimeout(celebrateTimer);
-  celebrateTimer = setTimeout(() => el.remove(), 1800);
+  if (phrase && store.get().profile?.lingoVoice !== false) speak(phrase.text, phrase.lang);
+  celebrateTimer = setTimeout(() => el.remove(), phrase ? 2600 : 1800);
 }
 function who5Card(onDone) {
   const ans = [null, null, null, null, null];
@@ -86,6 +103,7 @@ function who5Card(onDone) {
     const score = who5Score(ans);
     store.saveWho5(today(), { answers: [...ans], score });
     toast(`WHO-5: ${score}`);
+    award('who5', today());
     onDone?.();
   } }, t('save'));
   return card(`🌈 ${t('wb_title')}`,
@@ -158,6 +176,22 @@ function slider(value, onInput, { min = 0, max = 100, step = 1, suffix = '' } = 
   return h('div', { class: 'slider' }, input, out);
 }
 
+// Demo data for the on-device points screen (the company backend uses real colleagues).
+const SAMPLE_COLLEAGUES = [
+  { name: 'Sato', icon: '🧑‍💼' }, { name: 'Lucas', icon: '⚽' }, { name: 'Maria', icon: '🏐' }, { name: 'Linh', icon: '🏸' }, { name: 'Wei', icon: '🏓' },
+];
+const SAMPLE_FEED = [
+  { from: 'Maria', to: 'Sato', amount: 20, message: 'Thanks for the morning stretch! / 朝のストレッチ会ありがとう！' },
+  { from: 'Lucas', to: 'Linh', amount: 10, message: 'Obrigado for teaching me Vietnamese numbers 🙌' },
+  { from: 'Sato', to: 'Wei', amount: 15, message: '腰痛対策のメニュー共有ありがとう' },
+];
+const SAMPLE_REWARDS = [
+  { id: 'massage', icon: '💆', cost: 300, title: { ja: 'マッサージ30分', en: '30-min massage' } },
+  { id: 'gym', icon: '🏋️', cost: 500, title: { ja: 'ジム1日利用券', en: 'Gym day pass' } },
+  { id: 'lunch', icon: '🥗', cost: 150, title: { ja: 'ヘルシーランチ', en: 'Healthy lunch' } },
+  { id: 'donate', icon: '🌱', cost: 100, title: { ja: '植樹に寄付', en: 'Donate to tree planting' } },
+];
+
 // ---------- Views ----------
 const VIEWS = {
   home() {
@@ -192,6 +226,14 @@ const VIEWS = {
             kpi(t('kpi_pres'), k.pres != null ? `${k.pres}%` : '-'),
             kpi(t('kpi_abs'), `${k.abs}${t('kpi_absUnit')}`)));
       })(),
+      h('div', { class: 'row2' },
+        h('a', { href: '#points', class: 'stat link' }, h('div', { class: 'label' }, '🎁 ' + t('pt_balance')), h('div', { class: 'big' }, balance(d.points || []), h('small', {}, ' pt'))),
+        (() => {
+          const ph = LINGO[Math.floor(Date.now() / 864e5) % LINGO.length];
+          const lg = learnLang();
+          return h('a', { href: '#lingo', class: 'stat link' }, h('div', { class: 'label' }, '🗣️ ' + t('lg_title')),
+            h('div', { class: 'phrase', lang: lg }, ph.t[lg]), h('div', { class: 'muted small' }, ph.t[getLang()] || ph.t.en));
+        })()),
       card(t('todayMenu') + (sport ? ` · ${sport.icon} ${sportName(sport)}` : ''),
         h('ol', { class: 'mini-list' }, ...rec.map((e) => h('li', {}, exName(e)))),
         h('a', { href: '#menu', class: 'btn' }, t('mn_start'))),
@@ -261,7 +303,8 @@ const VIEWS = {
           class: 'btn', onclick: () => {
             const score = conditionScore(f);
             store.saveCheckin(today(), { ...f, score, presenteeism: presenteeismLoss(f.performance), at: Date.now() });
-            celebrate();
+            celebrate(t('yaramaika'), cheer());
+            award('checkin', today());
             location.hash = '#home';
           },
         }, t('save')),
@@ -332,9 +375,11 @@ const VIEWS = {
       result.replaceChildren(renderMetrics(metrics, score),
         h('button', {
           class: 'btn', onclick: (e) => {
-            store.addPosture({ id: crypto.randomUUID?.() || String(Date.now()), at: Date.now(), date: today(), view, ...current });
+            const pid = crypto.randomUUID?.() || String(Date.now());
+            store.addPosture({ id: pid, at: Date.now(), date: today(), view, ...current });
             e.currentTarget.disabled = true;
             toast(t('saved'));
+            award('posture', `${today()}:${view}`);
             historyBox.replaceChildren(renderHistory());
           },
         }, t('po_save')));
@@ -503,6 +548,9 @@ const VIEWS = {
     const fmt = new Intl.DateTimeFormat(lang === 'tl' ? 'fil' : lang, { month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' });
     return h('div', {},
       h('div', { class: 'hero' }, h('div', { class: 'hero-big' }, '🌏 ' + t('ex_title')), h('p', {}, t('ex_lead'))),
+      h('div', { class: 'row2' },
+        h('a', { href: '#lingo', class: 'stat link' }, h('div', { class: 'label' }, '🗣️ ' + t('lg_title')), h('div', { class: 'big' }, langName(learnLang()))),
+        h('a', { href: '#points', class: 'stat link' }, h('div', { class: 'label' }, '🎁 ' + t('pt_title')), h('div', { class: 'big' }, balance(d.points || []), h('small', {}, ' pt')))),
       card(`💬 ${t('ex_phrase')}`,
         h('p', { class: 'muted small' }, t('ex_phraseLead')),
         h('div', { class: 'big center', lang: target }, phrase[target]),
@@ -537,13 +585,121 @@ const VIEWS = {
             h('div', {}, h('b', {}, `${ev.icon} ${L.title}`)),
             h('div', { class: 'small muted' }, `${fmt.format(ev.at)} · ${ev.online ? '💻 ' + t('ex_online') : '📍 ' + L.place}`),
             h('div', { class: 'small' }, '🗣️ ' + ev.langs.map(langName).join(' / ') + (sp(ev.sport) ? `  ·  ${sp(ev.sport).icon} ${sportName(sp(ev.sport))}` : '')),
-            h('button', { class: on ? 'btn small on' : 'btn small', onclick: () => save({ events: on ? [...joined].filter((x) => x !== ev.id) : [...joined, ev.id] }) },
+            h('button', { class: on ? 'btn small on' : 'btn small', onclick: () => { if (!on) award('event', ev.id); save({ events: on ? [...joined].filter((x) => x !== ev.id) : [...joined, ev.id] }); } },
               on ? t('ex_joined') : t('ex_join')));
         }),
         h('p', { class: 'muted small' }, `(${t('ex_sample')})`)),
       h('h2', { class: 'section' }, '🏅 ' + t('ex_worldSports')),
       h('div', { class: 'sport-grid' }, ...['sepaktakraw', 'kabaddi', 'baseball', 'surf', 'dance', 'esports'].map((id) =>
         h('a', { class: 'sport', href: '#sport' }, h('span', { class: 'ico' }, sp(id).icon), sportName(sp(id))))),
+    );
+  },
+
+  lingo() {
+    const d = store.get();
+    const pr = d.profile || {};
+    const ui = getLang();
+    const lang = learnLang();
+    const cat = (location.hash.split('?cat=')[1] || 'numbers');
+    const doneToday = new Set(d.lingo?.[today()] || []);
+    const keep = (fn) => { const y = window.scrollY; fn(); route(); window.scrollTo(0, y); };
+    const sel = h('select', { class: 'cinput', onchange: (e) => keep(() => store.setProfile({ lingoLang: e.target.value })) },
+      ...LINGO_LANGS.filter((l) => l !== ui).map((l) => h('option', { value: l }, langName(l))));
+    sel.value = lang;
+    const voiceOk = canSpeak(lang);
+    const toggle = (key, label) => h('label', { class: 'check' },
+      h('input', { type: 'checkbox', checked: pr[key] !== false, onchange: (e) => store.setProfile({ [key]: e.target.checked }) }), ' ', label);
+    return h('div', {},
+      h('div', { class: 'hero' }, h('div', { class: 'hero-big' }, '🗣️ ' + t('lg_title')), h('p', {}, t('lg_lead'))),
+      card(t('lg_lang'), sel,
+        voiceOk ? null : h('p', { class: 'muted small' }, t('lg_noVoice')),
+        toggle('lingoCount', t('lg_count')),
+        toggle('lingoVoice', '🔊 ' + t('lg_listen')),
+        h('p', { class: 'muted small' }, `${t('lg_today')}: ${[...doneToday].filter((k) => k.startsWith(lang + ':')).length} · +${RULES.lingo} pt / ${t('lg_said')}`)),
+      h('div', { class: 'seg' }, ...CATS.map((c) => h('button', { type: 'button', class: c === cat ? 'on' : '', onclick: () => { location.hash = `#lingo?cat=${c}`; } }, t(`lg_${c}`)))),
+      h('div', {}, ...byCat(cat).map((p) => {
+        const key = `${lang}:${p.id}`;
+        const said = doneToday.has(key);
+        return h('div', { class: 'card lingo' },
+          h('div', { class: 'lingo-main', lang }, p.t[lang]),
+          p.r[lang] ? h('div', { class: 'muted' }, p.r[lang]) : null,
+          h('div', { class: 'small' }, `= ${p.t[ui] || p.t.en}`),
+          h('div', { class: 'btn-row' },
+            h('button', { class: 'btn small ghost', onclick: () => speak(p.t[lang], lang) }, '🔊 ' + t('lg_listen')),
+            h('button', { class: said ? 'btn small on' : 'btn small', disabled: said, onclick: () => keep(() => {
+              store.saveLingo(today(), key);
+              award('lingo', `${today()}:${key}`);
+            }) }, said ? t('lg_done') : t('lg_said'))));
+      })),
+    );
+  },
+
+  points() {
+    const d = store.get();
+    const ui = getLang();
+    const ledger = d.points || [];
+    const bal = balance(ledger);
+    const ms = monthStats(ledger);
+    const keep = () => { const y = window.scrollY; route(); window.scrollTo(0, y); };
+    const peers = SAMPLE_COLLEAGUES;
+    const g = { to: '', amount: 10, message: '' };
+    const err = h('p', { class: 'error small' });
+    const fmt = new Intl.DateTimeFormat(ui === 'tl' ? 'fil' : ui, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const label = (e) => e.kind === 'earn' ? `${t('pt_k_earn')} · ${t('pt_r_' + e.reason)}` : `${t('pt_k_' + e.kind)}${e.counterparty ? ' · ' + e.counterparty : ''}${e.message ? ' · ' + e.message : ''}`;
+    const myGives = ledger.filter((e) => e.kind === 'give_out').map((e) => ({ at: e.at, from: t('pt_you'), to: e.counterparty, amount: -e.delta, message: e.message }));
+    const feed = [...myGives, ...SAMPLE_FEED.map((f, i) => ({ ...f, at: Date.now() - (i + 1) * 3.6e6 * 5 }))].sort((a, b) => b.at - a.at);
+    return h('div', {},
+      h('div', { class: 'hero' }, h('div', { class: 'hero-big' }, '🎁 ' + t('pt_title')), h('p', {}, t('pt_lead'))),
+      card(t('pt_balance'),
+        h('div', { class: 'pt-balance' }, bal, h('small', {}, ' pt')),
+        h('div', { class: 'row3' }, kpi(t('pt_earned'), ms.earned), kpi(t('pt_received'), ms.received), kpi(t('pt_given'), ms.given)),
+        h('p', { class: 'muted small' }, t('pt_demo'))),
+      card(`🤝 ${t('pt_give')}`,
+        h('p', { class: 'muted small' }, t('pt_giveLead')),
+        h('label', {}, t('pt_to')),
+        h('select', { class: 'cinput', onchange: (e) => (g.to = e.target.value) }, h('option', { value: '' }, '—'), ...peers.map((p) => h('option', { value: p.name }, `${p.icon} ${p.name}`))),
+        h('label', {}, t('pt_amount')),
+        h('div', { class: 'seg' }, ...[5, 10, 20, 50].map((n) => h('button', { type: 'button', class: n === g.amount ? 'on' : '', onclick: (e) => {
+          e.currentTarget.parentElement.querySelectorAll('button').forEach((b) => b.classList.remove('on'));
+          e.currentTarget.classList.add('on');
+          g.amount = n;
+        } }, `${n}`))),
+        h('label', {}, t('pt_message')),
+        h('textarea', { rows: 2, maxlength: 200, placeholder: t('pt_messagePh'), oninput: (e) => (g.message = e.target.value) }),
+        err,
+        h('button', { class: 'btn', onclick: () => {
+          const r = giveEntry(ledger, g, Date.now(), MAX_GIVE);
+          if (r.error) { err.textContent = t('pt_err_' + r.error); return; }
+          store.addPointsEntry(r.entry);
+          toast(t('pt_sent'));
+          celebrate(t('pt_sent'), (() => { const p = LINGO.find((x) => x.id === 'thanks'); const l = learnLang(); return { lang: l, text: p.t[l], roman: p.r[l], mean: p.t[ui] || p.t.en }; })());
+          keep();
+        } }, `🎁 ${t('pt_send')}`)),
+      card(`💐 ${t('pt_feed')}`,
+        ...feed.slice(0, 8).map((f) => h('div', { class: 'feed' },
+          h('div', {}, h('b', {}, `${f.from} → ${f.to}`), h('span', { class: 'pill' }, `+${f.amount}`)),
+          h('div', { class: 'small' }, `“${f.message}”`),
+          h('div', { class: 'muted small' }, fmt.format(f.at)))),
+        h('p', { class: 'muted small' }, `(${t('ex_sample')})`)),
+      card(`🛍️ ${t('pt_rewards')}`,
+        ...SAMPLE_REWARDS.map((r) => h('div', { class: 'reward' },
+          h('div', {}, h('b', {}, `${r.icon} ${r.title[ui] || r.title.en}`), h('div', { class: 'muted small' }, `${r.cost} pt`)),
+          h('button', { class: 'btn small', disabled: bal < r.cost, onclick: () => {
+            const x = redeemEntry(ledger, { ...r, title: r.title[ui] || r.title.en });
+            if (x.error) return toast(t('pt_err_balance'));
+            store.addPointsEntry(x.entry);
+            toast(t('pt_redeemed_ok'));
+            keep();
+          } }, t('pt_redeem'))))),
+      card(`📋 ${t('pt_rules')}`,
+        h('ul', { class: 'mini-list' }, ...Object.entries(RULES).map(([k, v]) => h('li', {}, `${t('pt_r_' + k)}: +${v} pt`))),
+        h('p', { class: 'muted small' }, `${t('pt_cap')}: ${DAILY_CAP} pt · Give ≤ ${MAX_GIVE} pt`)),
+      card(`🧾 ${t('pt_history')}`,
+        ledger.length ? h('div', {}, ...ledger.slice(-30).reverse().map((e) => h('div', { class: 'hist-row' },
+          h('span', { class: 'small' }, `${fmt.format(e.at)} · ${label(e)}`),
+          h('b', { class: e.delta >= 0 ? 'plus' : 'minus' }, `${e.delta >= 0 ? '+' : ''}${e.delta}`))))
+          : h('p', { class: 'muted' }, '—')),
+      h('p', { class: 'muted small' }, t('pt_future')),
     );
   },
 
@@ -675,6 +831,7 @@ function exerciseCard(e, done) {
   const L = loc(e);
   let timer = null;
   const time = h('span', { class: 'timer' }, `${e.sec}${t('mn_sec')}`);
+  const counter = h('div', { class: 'count-lingo', hidden: true });
   const doneBtn = h('button', {
     class: done.has(e.id) ? 'btn small on' : 'btn small ghost',
     onclick: () => {
@@ -682,7 +839,7 @@ function exerciseCard(e, done) {
       done.has(e.id) ? done.delete(e.id) : done.add(e.id);
       doneBtn.className = done.has(e.id) ? 'btn small on' : 'btn small ghost';
       doneBtn.textContent = done.has(e.id) ? `✓ ${t('mn_done')}` : t('mn_done');
-      if (done.has(e.id)) celebrate();
+      if (done.has(e.id)) { celebrate(t('yaramaika'), cheer()); award('session', `${today()}:${e.id}`); }
     },
   }, done.has(e.id) ? `✓ ${t('mn_done')}` : t('mn_done'));
   const startBtn = h('button', {
@@ -690,11 +847,23 @@ function exerciseCard(e, done) {
       clearInterval(timer);
       let left = e.sec;
       time.textContent = `${left}${t('mn_sec')}`;
+      const pr = store.get().profile || {};
+      const lang = learnLang();
+      let n = 0;
+      counter.hidden = pr.lingoCount === false;
       timer = setInterval(() => {
         left--;
         time.textContent = `${left}${t('mn_sec')}`;
+        // Count reps in the language being learned (1..10), one every 3 seconds
+        if (pr.lingoCount !== false && (e.sec - left) % 3 === 1 && left > 0) {
+          const num = NUMBERS[n % 10];
+          n++;
+          counter.replaceChildren(...[h('b', { lang }, `${n % 10 || 10}. ${num.t[lang]}`), num.r[lang] ? h('span', { class: 'muted' }, ` (${num.r[lang]})`) : null].filter(Boolean));
+          if (pr.lingoVoice !== false) speak(num.t[lang], lang, 0.9);
+        }
         if (left <= 0) {
           clearInterval(timer);
+          counter.hidden = true;
           navigator.vibrate?.(300);
           if (!done.has(e.id)) doneBtn.click();
         }
@@ -712,6 +881,7 @@ function exerciseCard(e, done) {
   },
     h('summary', {}, h('span', {}, L.name), time),
     motionBox,
+    counter,
     h('ol', { class: 'steps' }, ...splitSteps(L.steps).map((x) => h('li', {}, x))),
     h('div', { class: 'btn-row' }, startBtn, doneBtn,
       e.video ? h('a', { class: 'btn small ghost', href: e.video, target: '_blank', rel: 'noopener' }, `🎬 ${t('mn_video')}`) : null));

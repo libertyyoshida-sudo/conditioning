@@ -42,7 +42,7 @@ function alertCard(text){const el=document.getElementById('flash');if(el)say(el,
 let me=null,companyId=null,tab=null;
 const TABS=KIND==='admin'
  ?{companies:'🏢 企業',plans:'💴 料金プラン',invoices:'🧾 請求書',payments:'🏦 入金・消込',receivables:'📊 売掛金'}
- :{summary:'📈 健康経営ダッシュボード',members:'👥 従業員名簿',import:'📥 人事システム連携',settings:'⚙️ 設定・参加コード',billing:'🧾 契約・請求'};
+ :{summary:'📈 健康経営ダッシュボード',members:'👥 従業員名簿',import:'📥 人事システム連携',settings:'⚙️ 設定・参加コード',points:'🎁 ポイント・福利厚生',billing:'🧾 契約・請求'};
 
 async function boot(){
  if(LIVE&&!(await auth.getToken()))return signIn();
@@ -148,6 +148,52 @@ VIEWS.members=async body=>{
  q.oninput=draw;status.onchange=draw;draw();
  body.replaceChildren(h('div',{class:'form'},field('検索',q),field('状態',status)),box,tbl,h('h2',{class:'section'},'従業員を追加・編集'),form);
 };
+// ---------------------------------------------------------------- wellness points (company)
+const RULE_LABEL={checkin:'朝のチェックイン',session:'メニュー1種目',posture:'姿勢チェック',who5:'Wellbeing（WHO-5）',event:'交流イベント参加',lingo:'言葉を1つ練習'};
+const RD_ST={requested:'申請中',fulfilled:'対応済',cancelled:'取消（返還済）'};
+VIEWS.points=async body=>{
+ const [st,rewards,reds,feed,members]=await Promise.all([call('GET',C('/points/settings')),call('GET',C('/rewards')),call('GET',C('/redemptions')),call('GET',C('/points/feed')),call('GET',C('/members'))]);
+ if(!st)return;
+ const k=(v,l,unit='')=>h('div',{class:'kpi'},h('div',{class:'v'},num(v)+unit),h('div',{class:'l'},l));
+ // settings
+ const sbox=msgBox();
+ const en=h('input',{type:'checkbox',checked:st.enabled});
+ const rules=Object.fromEntries(Object.keys(RULE_LABEL).map(r=>[r,inp({type:'number',min:0,max:1000,value:st.rules[r]??0})]));
+ const cap=inp({type:'number',min:0,value:st.dailyCap}),mg=inp({type:'number',min:1,value:st.maxGive});
+ const saveSettings=async()=>{const r=await call('POST',C('/points/settings'),{enabled:en.checked,dailyCap:intOrNull(cap.value),maxGive:intOrNull(mg.value),
+  rules:Object.fromEntries(Object.entries(rules).map(([x,i])=>[x,intOrNull(i.value)??0]))},sbox);if(r)say(sbox,true,'保存しました');};
+ // grant
+ const gbox=msgBox(),gAmt=inp({type:'number',value:100}),gMsg=inp({placeholder:'例：12月の福利厚生ポイント'}),gDept=sel({'':'全員（アプリ連携済み・在籍）',...Object.fromEntries([...new Set((members||[]).map(m=>m.department).filter(Boolean))].map(d=>[d,d+' のみ']))},'');
+ const grant=async()=>{const ids=gDept.value?(members||[]).filter(m=>m.department===gDept.value&&m.status==='active').map(m=>m.id):undefined;
+  if(!confirmBox(`${gDept.value||'全員'}に ${gAmt.value}pt を付与します`))return;
+  const r=await call('POST',C('/points/grant'),{amount:intOrNull(gAmt.value),message:gMsg.value||null,memberIds:ids},gbox);if(r)say(gbox,true,`${r.members}人に ${r.amount}pt を付与しました`);};
+ // rewards
+ const rwForm=(r)=>{const b=msgBox(),t=inp({value:r?.title||''}),c=inp({type:'number',min:1,value:r?.cost||''}),stock=inp({type:'number',min:0,value:r?.stock??'',placeholder:'空欄=無制限'}),d=inp({value:r?.description||''}),a=h('input',{type:'checkbox',checked:r?r.active:true});
+  return h('div',{class:'form'},field('名前',t),field('必要ポイント',c),field('在庫',stock),field('説明',d,'wide'),h('label',{class:'small'},a,' 公開する'),
+   h('div',{},h('button',{class:'btn small',onclick:async()=>{const x=await call('POST',C('/rewards'),{id:r?.id,title:t.value,cost:intOrNull(c.value),stock:intOrNull(stock.value),description:d.value||null,active:a.checked},b);if(x){render();}}},r?'更新':'追加')),b);};
+ const rwBox=h('div',{},rwForm(null));
+ body.replaceChildren(
+  h('div',{class:'kpis'},k(st.stats.issuedThisMonth,'今月発行（獲得＋付与）','pt'),k(st.stats.givesThisMonth,'今月の「ありがとう」Give','件'),k(st.stats.givenPointsThisMonth,'Giveされたポイント','pt'),
+   k(st.stats.redeemedThisMonth,'今月交換','pt'),k(st.outstanding,'従業員の保有残高合計','pt')),
+  h('h2',{class:'section'},'ありがとうフィード（最新）'),
+  table(['日時','贈った人','もらった人',{t:'pt',cls:'num'},'メッセージ'],(feed||[]).slice(0,15).map(f=>h('tr',{},td(new Date(f.at).toLocaleString('ja-JP')),td(f.from),td(f.to),td(f.amount,'num'),td(f.message||'')))),
+  h('h2',{class:'section'},'交換申請'),
+  table(['日時','従業員','社員番号','交換内容',{t:'pt',cls:'num'},'状態',''],(reds||[]).map(x=>h('tr',{},td(new Date(x.at).toLocaleString('ja-JP')),td(x.member),td(x.employeeCode||'—'),td(x.reward),td(x.cost,'num'),td(RD_ST[x.status]||x.status),
+   td(x.status==='requested'?h('span',{},h('button',{class:'btn small',onclick:async()=>{if(await call('POST',C('/redemptions'),{id:x.id,status:'fulfilled'}))render();}},'対応済にする'),' ',
+    h('button',{class:'btn small ghost',onclick:async()=>{if(confirmBox('取消すとポイントが従業員に返還されます')&&await call('POST',C('/redemptions'),{id:x.id,status:'cancelled'}))render();}},'取消')):'')))),
+  h('h2',{class:'section'},'交換できる福利厚生（カタログ）'),
+  table(['名前',{t:'必要pt',cls:'num'},{t:'在庫',cls:'num'},'説明','公開',''],(rewards||[]).map(r=>h('tr',{},td(r.title),td(r.cost,'num'),td(r.stock??'無制限','num'),td(r.description||''),td(r.active?'✓':'—'),
+   td(h('button',{class:'btn small ghost',onclick:()=>rwBox.replaceChildren(rwForm(r))},'編集'))))),
+  rwBox,
+  h('h2',{class:'section'},'ポイントを付与（福利厚生・表彰など）'),
+  h('div',{class:'form'},field('対象',gDept),field('ポイント（マイナスで減算）',gAmt),field('メッセージ',gMsg,'wide'),h('div',{},h('button',{class:'btn small',onclick:grant},'付与する'))),gbox,
+  h('h2',{class:'section'},'ポイントのルール'),
+  h('div',{class:'form'},h('label',{class:'small'},en,' ポイント制度を有効にする'),...Object.entries(rules).map(([x,i])=>field(RULE_LABEL[x]+'（pt）',i)),field('1日の獲得上限',cap),field('1回のGive上限',mg),
+   h('div',{},h('button',{class:'btn small',onclick:saveSettings},'保存'))),sbox,
+  h('p',{class:'muted small'},'ℹ️ ポイントは社内の福利厚生ポイントで、現金・暗号資産としての価値はありません。将来のステーブルコイン等への交換は、資金決済法（前払式支払手段・電子決済手段）や税務の確認を済ませてから提供します。'));
+};
+const confirmBox=text=>window.confirm(text);
+
 function memberForm(m,done){
  const v=m||{};const box=msgBox();
  const f={employeeCode:inp({value:v.employeeCode||''}),displayName:inp({value:v.displayName||''}),email:inp({type:'email',value:v.email||''}),department:inp({value:v.department||''}),
