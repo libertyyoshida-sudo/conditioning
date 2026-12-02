@@ -12,7 +12,7 @@ import {
 import { detectPose, drawSkeleton, loadLandmarker } from './pose.js';
 import { motionPlayer } from './avatar.js';
 import { RULES, DAILY_CAP, MAX_GIVE, balance, giveEntry, redeemEntry, monthStats } from './points.js';
-import { LINGO, LINGO_LANGS, CATS, byCat, NUMBERS, POSITIVE, targetLang, canSpeak, speak } from './lingo.js';
+import { LINGO, LINGO_LANGS, CATS, byCat, NUMBERS, POSITIVE, CHEER, targetLang, canSpeak, speak } from './lingo.js';
 
 const $main = document.getElementById('main');
 const $nav = document.getElementById('nav');
@@ -80,7 +80,8 @@ const learnLang = () => targetLang(store.get().profile, getLang());
 /** A positive phrase in the language being learned (shown and spoken on celebrations). */
 function cheer() {
   const lang = learnLang();
-  const p = POSITIVE[Math.floor(Math.random() * POSITIVE.length)];
+  const pool = [...POSITIVE, ...CHEER];
+  const p = pool[Math.floor(Math.random() * pool.length)];
   return { lang, text: p.t[lang], roman: p.r[lang], mean: p.t[getLang()] || p.t.en };
 }
 let celebrateTimer = 0;
@@ -616,7 +617,7 @@ const VIEWS = {
         toggle('lingoCount', t('lg_count')),
         toggle('lingoVoice', '🔊 ' + t('lg_listen')),
         h('p', { class: 'muted small' }, `${t('lg_today')}: ${[...doneToday].filter((k) => k.startsWith(lang + ':')).length} · +${RULES.lingo} pt / ${t('lg_said')}`)),
-      h('div', { class: 'seg' }, ...CATS.map((c) => h('button', { type: 'button', class: c === cat ? 'on' : '', onclick: () => { location.hash = `#lingo?cat=${c}`; } }, t(`lg_${c}`)))),
+      h('div', { class: 'chips lingo-cats' }, ...CATS.map((c) => h('button', { type: 'button', class: c === cat ? 'chip on' : 'chip', onclick: () => { location.hash = `#lingo?cat=${c}`; } }, t(`lg_${c}`)))),
       h('div', {}, ...byCat(cat).map((p) => {
         const key = `${lang}:${p.id}`;
         const said = doneToday.has(key);
