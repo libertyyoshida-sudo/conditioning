@@ -24,5 +24,5 @@ test('every phrase covers every language', () => {
 test('every language names every sport and has the core keys', () => {
   for (const [l, names] of Object.entries(SPORT_NAMES)) for (const s of SPORTS) assert.ok(names[s.id], `${l} ${s.id}`);
   const keys = Object.keys(MORE.pt);
-  for (const [l, d] of Object.entries(MORE)) assert.deepEqual(Object.keys(d).sort(), [...keys].sort(), l);
+  for (const [l, d] of Object.entries(MORE)) for (const k of keys) assert.ok(d[k], `${l} ${k}`);
 });

@@ -248,7 +248,7 @@ export const STR = {
 Object.assign(STR, MORE);
 export const LANGS = [
   ['ja', '日本語'], ['en', 'English'], ['pt', 'Português'], ['es', 'Español'], ['tl', 'Filipino'], ['vi', 'Tiếng Việt'],
-  ['zh', '简体中文'], ['ko', '한국어'], ['id', 'Bahasa Indonesia'], ['ne', 'नेपाली'],
+  ['zh', '简体中文'], ['ko', '한국어'], ['id', 'Bahasa Indonesia'], ['ne', 'नेपाली'], ['bn', 'বাংলা'],
 ];
 const pick = () => {
   const saved = localStorage.getItem('cond.lang');
