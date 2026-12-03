@@ -26,7 +26,7 @@ function pickVoice(lang, prefer) {
 }
 
 /** Play the festival intro and shout. style: one of SHOUT_STYLES. */
-export function yaramaika(style = 'male', { music = true } = {}) {
+export function yaramaika(style = 'male', { music = false } = {}) {
   const key = style === 'random' ? Object.keys(SHOUTS)[Math.floor(Math.random() * Object.keys(SHOUTS).length)] : (SHOUTS[style] ? style : 'male');
   const sh = SHOUTS[key];
   if (music) festival();

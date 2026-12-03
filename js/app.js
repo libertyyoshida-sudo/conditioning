@@ -100,8 +100,7 @@ function celebrate(text = t('yaramaika'), phrase = null) {
   clearTimeout(celebrateTimer);
   const pr = store.get().profile || {};
   if (pr.yaramaikaSound !== false) yaramaika(pr.shoutStyle || 'male');
-  else chime();
-  if (phrase && pr.lingoVoice !== false) setTimeout(() => speak(phrase.text, phrase.lang, 0.85, phrase.roman, true), pr.yaramaikaSound !== false ? 2600 : 0);
+  if (phrase && pr.lingoVoice !== false) setTimeout(() => speak(phrase.text, phrase.lang, 0.85, phrase.roman, true), 0);
   celebrateTimer = setTimeout(() => el.remove(), phrase ? 3200 : 2200);
 }
 function who5Card(onDone) {
