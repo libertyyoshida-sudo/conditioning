@@ -12,7 +12,8 @@ import {
 import { detectPose, drawSkeleton, loadLandmarker } from './pose.js';
 import { motionPlayer } from './avatar.js';
 import { RULES, DAILY_CAP, MAX_GIVE, balance, giveEntry, redeemEntry, monthStats } from './points.js';
-import { LINGO, LINGO_LANGS, CATS, byCat, NUMBERS, POSITIVE, CHEER, targetLang, canSpeak, speak } from './lingo.js';
+import { LINGO, LINGO_LANGS, CATS, byCat, NUMBERS, POSITIVE, CHEER, targetLang, voiceStatus, speak, unlockSpeech } from './lingo.js';
+import { MOODS, moodFor, startBgm, stopBgm, bgmPlaying, setVolume, chime, unlockAudio } from './sound.js';
 
 const $main = document.getElementById('main');
 const $nav = document.getElementById('nav');
@@ -38,6 +39,7 @@ const PAINS = ['neck', 'shoulder', 'roundShoulder', 'back', 'lowback', 'hip', 'k
 function route() {
   const name = (location.hash.slice(1) || 'home').split('?')[0];
   const view = VIEWS[name] || VIEWS.home;
+  if (bgmPlaying()) stopBgm();
   $main.replaceChildren(view());
   $nav.replaceChildren(
     ...TABS.map(([id, icon]) =>
@@ -95,7 +97,9 @@ function celebrate(text = t('yaramaika'), phrase = null) {
   document.body.append(el);
   navigator.vibrate?.([60, 40, 120]);
   clearTimeout(celebrateTimer);
-  if (phrase && store.get().profile?.lingoVoice !== false) speak(phrase.text, phrase.lang);
+  const pr = store.get().profile || {};
+  if (pr.yaramaikaSound !== false) { chime(); speak('やらまいか！', 'ja', 1.05); }
+  if (phrase && pr.lingoVoice !== false) speak(phrase.text, phrase.lang, 0.85, phrase.roman, pr.yaramaikaSound !== false);
   celebrateTimer = setTimeout(() => el.remove(), phrase ? 2600 : 1800);
 }
 function who5Card(onDone) {
@@ -198,6 +202,29 @@ const SAMPLE_REWARDS = [
   { id: 'lunch', icon: '🥗', cost: 150, title: { ja: 'ヘルシーランチ', en: 'Healthy lunch' } },
   { id: 'donate', icon: '🌱', cost: 100, title: { ja: '植樹に寄付', en: 'Donate to tree planting' } },
 ];
+
+/** Sound settings: celebration voice/chime and background music per conditioning type. */
+function soundCard() {
+  const pr = store.get().profile || {};
+  const chk = (key, label) => h('label', { class: 'check' },
+    h('input', { type: 'checkbox', checked: pr[key] !== false, onchange: (e) => { store.setProfile({ [key]: e.target.checked }); if (key === 'bgm' && !e.target.checked) stopBgm(); } }), ' ', label);
+  const vol = h('input', { type: 'range', min: 0, max: 100, value: pr.bgmVol ?? 40, oninput: (e) => { setVolume(e.target.value / 100); store.setProfile({ bgmVol: +e.target.value }); } });
+  const tryBtns = h('div', { class: 'chips' }, ...MOODS.map((m) => h('button', { type: 'button', class: 'chip', onclick: (ev) => {
+    unlockAudio();
+    tryBtns.querySelectorAll('button').forEach((b) => b.classList.remove('on'));
+    if (bgmPlaying() === m) { stopBgm(); return; }
+    setVolume((store.get().profile?.bgmVol ?? 40) / 100);
+    startBgm(m);
+    ev.currentTarget.classList.add('on');
+  } }, `♪ ${t('snd_' + m)}`)));
+  return h('details', { class: 'card sound' },
+    h('summary', {}, `🔊 ${t('snd_title')}`),
+    chk('yaramaikaSound', t('snd_yaramaika')),
+    chk('bgm', t('snd_bgm')),
+    h('label', { class: 'check' }, t('snd_vol'), ' ', vol),
+    h('p', { class: 'muted small' }, t('snd_try')),
+    tryBtns);
+}
 
 // ---------- Views ----------
 const VIEWS = {
@@ -486,6 +513,7 @@ const VIEWS = {
     render(scene);
     return h('div', {},
       h('h1', {}, t('mn_title')),
+      soundCard(),
       baPanel(),
       h('p', { class: 'muted' }, t('mn_lead')),
       chips,
@@ -613,13 +641,17 @@ const VIEWS = {
     const sel = h('select', { class: 'cinput', onchange: (e) => keep(() => store.setProfile({ lingoLang: e.target.value })) },
       ...LINGO_LANGS.filter((l) => l !== ui).map((l) => h('option', { value: l }, langName(l))));
     sel.value = lang;
-    const voiceOk = canSpeak(lang);
+    const vs = voiceStatus(lang);
+    const voiceNote = h('div', { class: 'voice-note small' },
+      h('p', {}, vs === 'yes' ? `🔈 ${t('lg_voiceYes').replace('{lang}', langName(lang))}` : vs === 'fallback' ? `⚠️ ${t('lg_noVoice').replace('{lang}', langName(lang))}` : `⚠️ ${t('lg_noSpeech')}`),
+      h('button', { class: 'btn small ghost', onclick: () => { unlockSpeech(); const p0 = LINGO.find((x) => x.id === 'hello'); speak(p0.t[lang], lang, 0.85, p0.r[lang]); } }, `🔊 ${t('lg_test')}`),
+      h('details', {}, h('summary', {}, t('lg_helpTitle')), h('p', { class: 'muted' }, t('lg_help'))));
     const toggle = (key, label) => h('label', { class: 'check' },
       h('input', { type: 'checkbox', checked: pr[key] !== false, onchange: (e) => store.setProfile({ [key]: e.target.checked }) }), ' ', label);
     return h('div', {},
       h('div', { class: 'hero' }, h('div', { class: 'hero-big' }, '🗣️ ' + t('lg_title')), h('p', {}, t('lg_lead'))),
       card(t('lg_lang'), sel,
-        voiceOk ? null : h('p', { class: 'muted small' }, t('lg_noVoice')),
+        voiceNote,
         toggle('lingoCount', t('lg_count')),
         toggle('lingoVoice', '🔊 ' + t('lg_listen')),
         h('p', { class: 'muted small' }, `${t('lg_today')}: ${[...doneToday].filter((k) => k.startsWith(lang + ':')).length} · +${RULES.lingo} pt / ${t('lg_said')}`)),
@@ -632,7 +664,7 @@ const VIEWS = {
           p.r[lang] ? h('div', { class: 'muted' }, p.r[lang]) : null,
           h('div', { class: 'small' }, `= ${p.t[ui] || p.t.en}`),
           h('div', { class: 'btn-row' },
-            h('button', { class: 'btn small ghost', onclick: () => speak(p.t[lang], lang) }, '🔊 ' + t('lg_listen')),
+            h('button', { class: 'btn small ghost', onclick: () => { unlockSpeech(); speak(p.t[lang], lang, 0.85, p.r[lang]); } }, '🔊 ' + t('lg_listen')),
             h('button', { class: said ? 'btn small on' : 'btn small', disabled: said, onclick: () => keep(() => {
               store.saveLingo(today(), key);
               award('lingo', `${today()}:${key}`);
@@ -865,6 +897,7 @@ function exerciseCard(e, done) {
     class: done.has(e.id) ? 'btn small on' : 'btn small ghost',
     onclick: () => {
       store.toggleSession(today(), e.id);
+      if (!done.has(e.id)) { clearInterval(timer); counter.hidden = true; stopBgm(); }
       done.has(e.id) ? done.delete(e.id) : done.add(e.id);
       doneBtn.className = done.has(e.id) ? 'btn small on' : 'btn small ghost';
       doneBtn.textContent = done.has(e.id) ? `✓ ${t('mn_done')}` : t('mn_done');
@@ -878,6 +911,9 @@ function exerciseCard(e, done) {
       time.textContent = `${left}${t('mn_sec')}`;
       const pr = store.get().profile || {};
       const lang = learnLang();
+      unlockSpeech();
+      unlockAudio();
+      if (pr.bgm !== false) { setVolume((pr.bgmVol ?? 40) / 100); startBgm(moodFor(e.id)); }
       let n = 0;
       counter.hidden = pr.lingoCount === false;
       timer = setInterval(() => {
@@ -888,11 +924,12 @@ function exerciseCard(e, done) {
           const num = NUMBERS[n % 10];
           n++;
           counter.replaceChildren(...[h('b', { lang }, `${n % 10 || 10}. ${num.t[lang]}`), num.r[lang] ? h('span', { class: 'muted' }, ` (${num.r[lang]})`) : null].filter(Boolean));
-          if (pr.lingoVoice !== false) speak(num.t[lang], lang, 0.9);
+          if (pr.lingoVoice !== false) speak(num.t[lang], lang, 0.9, num.r[lang]);
         }
         if (left <= 0) {
           clearInterval(timer);
           counter.hidden = true;
+          stopBgm();
           navigator.vibrate?.(300);
           if (!done.has(e.id)) doneBtn.click();
         }

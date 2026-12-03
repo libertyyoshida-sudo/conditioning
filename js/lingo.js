@@ -67,28 +67,61 @@ export function targetLang(profile, uiLang) {
   return pick && pick !== uiLang ? pick : uiLang === 'en' ? 'ja' : 'en';
 }
 
+// ---- Speech (on-device Web Speech API) ----
+// Voice names/langs differ by OS: Android may report "in_ID" or "fil_PH", some devices "cmn-CN".
+// Nepali has few voices; a Hindi voice reads Devanagari well, so it is used as a fallback.
+const ALIAS = { id: ['id', 'in'], tl: ['fil', 'tl'], zh: ['zh', 'cmn'], ne: ['ne', 'hi'], he: ['he', 'iw'] };
 let voices = [];
-const loadVoices = () => { try { voices = globalThis.speechSynthesis?.getVoices() || []; } catch { voices = []; } };
+const synth = () => globalThis.speechSynthesis;
+const loadVoices = () => { try { voices = synth()?.getVoices() || []; } catch { voices = []; } return voices; };
 loadVoices();
-globalThis.speechSynthesis?.addEventListener?.('voiceschanged', loadVoices);
-/** True when the device has a voice for the language (otherwise show romanization only). */
-export function canSpeak(lang) {
-  if (!globalThis.speechSynthesis) return false;
+synth()?.addEventListener?.('voiceschanged', loadVoices);
+const norm = (l) => String(l || '').replace('_', '-').toLowerCase();
+/** Best installed voice for a language, or null. */
+export function voiceFor(lang) {
   if (!voices.length) loadVoices();
-  const code = TTS[lang] || lang;
-  return voices.length === 0 || voices.some((v) => v.lang?.toLowerCase().startsWith(code.slice(0, 2).toLowerCase()) || v.lang?.toLowerCase() === code.toLowerCase());
+  const want = norm(TTS[lang] || lang);
+  const prefixes = ALIAS[lang] || [lang];
+  const local = (v) => (v.localService ? 0 : 1);
+  return voices.filter((v) => norm(v.lang) === want).sort((a, b) => local(a) - local(b))[0]
+    || prefixes.map((p) => voices.find((v) => norm(v.lang).split('-')[0] === p)).find(Boolean) || null;
 }
-export function speak(text, lang, rate = 0.85) {
-  const s = globalThis.speechSynthesis;
+/** 'yes' = native voice, 'fallback' = no voice (reads the romanization with another voice), 'none' = no speech at all. */
+export function voiceStatus(lang) {
+  if (!synth()) return 'none';
+  if (!voices.length) loadVoices();
+  if (!voices.length) return 'yes'; // list not loaded yet (iOS) – try anyway
+  return voiceFor(lang) ? 'yes' : 'fallback';
+}
+export const canSpeak = (lang) => voiceStatus(lang) === 'yes';
+const keep = new Set(); // Chrome drops utterances that get garbage-collected before they finish
+/** Speak text in a language. If the device has no voice for it, read the romanization (or text) with an English voice. */
+export function speak(text, lang, rate = 0.85, roman = null, queue = false) {
+  const s = synth();
   if (!s || !text) return false;
   try {
-    s.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace(/\s*\/\s*/g, ', '));
-    u.lang = TTS[lang] || lang;
-    u.rate = rate;
-    const v = voices.find((x) => x.lang === u.lang) || voices.find((x) => x.lang?.startsWith(u.lang.slice(0, 2)));
+    let say = text.replace(/\s*\/\s*/g, ', ');
+    let v = voiceFor(lang);
+    let code = TTS[lang] || lang;
+    if (!v && voices.length) {
+      v = voiceFor('en');
+      code = v?.lang || 'en-US';
+      if (roman) say = roman.replace(/\s*\/\s*/g, ', ');
+    }
+    const u = new SpeechSynthesisUtterance(say);
+    u.lang = v?.lang?.replace('_', '-') || code;
     if (v) u.voice = v;
-    s.speak(u);
+    u.rate = rate;
+    keep.add(u);
+    u.onend = u.onerror = () => keep.delete(u);
+    const go = () => { s.resume?.(); s.speak(u); };
+    if (!queue && (s.speaking || s.pending)) { s.cancel(); setTimeout(go, 80); } else go();
     return true;
   } catch { return false; }
+}
+/** Call from a click handler: iOS only allows speech that starts from a user gesture. */
+export function unlockSpeech() {
+  const s = synth();
+  if (!s) return;
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; s.speak(u); loadVoices(); } catch { /* ignore */ }
 }
