@@ -1,5 +1,5 @@
 // Service worker: offline app shell + cache the on-device AI model after first use.
-const VERSION = 'cond-v19';
+const VERSION = 'cond-v20';
 const SHELL = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
   'js/app.js', 'js/i18n.js', 'js/i18n-more.js', 'js/exchange.js', 'js/points.js', 'js/lingo.js', 'js/sound.js', 'js/shout.js', 'js/walk.js', 'js/store.js', 'js/ui.js', 'js/logic.js', 'js/exercises.js', 'js/sports.js', 'js/pose.js', 'js/avatar.js', 'data/motions.json',
@@ -32,8 +32,9 @@ self.addEventListener('fetch', (e) => {
     );
   } else if (url.origin === location.origin) {
     // network first, fall back to cache
+    // revalidate with the server (ETag) so a new release shows on the next load, not after the HTTP cache expires
     e.respondWith(
-      fetch(e.request).then((r) => {
+      fetch(e.request, { cache: 'no-cache' }).then((r) => {
         const copy = r.clone();
         caches.open(VERSION).then((c) => c.put(e.request, copy));
         return r;
