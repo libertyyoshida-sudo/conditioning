@@ -41,8 +41,8 @@ function alertCard(text){const el=document.getElementById('flash');if(el)say(el,
 // ---------------------------------------------------------------- shell
 let me=null,companyId=null,tab=null;
 const TABS=KIND==='admin'
- ?{companies:'🏢 企業',plans:'💴 料金プラン',invoices:'🧾 請求書',payments:'🏦 入金・消込',receivables:'📊 売掛金'}
- :{summary:'📈 健康経営ダッシュボード',members:'👥 従業員名簿',import:'📥 人事システム連携',settings:'⚙️ 設定・参加コード',points:'🎁 ポイント・福利厚生',billing:'🧾 契約・請求'};
+ ?{companies:'🏢 企業',plans:'💴 料金プラン',invoices:'🧾 請求書',payments:'🏦 入金・消込',receivables:'📊 売掛金',market:'🏪 マーケット審査'}
+ :{summary:'📈 健康経営ダッシュボード',members:'👥 従業員名簿',import:'📥 人事システム連携',settings:'⚙️ 設定・参加コード',points:'🎁 ポイント・福利厚生',market:'🏪 企業間マーケット',billing:'🧾 契約・請求'};
 
 async function boot(){
  if(LIVE&&!(await auth.getToken()))return signIn();
@@ -193,6 +193,77 @@ VIEWS.points=async body=>{
   h('p',{class:'muted small'},'ℹ️ ポイントは社内の福利厚生ポイントで、現金・暗号資産としての価値はありません。将来のステーブルコイン等への交換は、資金決済法（前払式支払手段・電子決済手段）や税務の確認を済ませてから提供します。'));
 };
 const confirmBox=text=>window.confirm(text);
+// ---------------------------------------------------------------- cross-company marketplace
+const CAT={health:'健康',fitness:'フィットネス',food:'食品・飲料',beauty:'美容',learning:'学び・体験',travel:'旅行・レジャー',service:'サービス',product:'商品',other:'その他'};
+const OKIND={discount:'割引',trial:'お試し・体験',free:'無料提供',gift:'プレゼント'};
+const OST={pending:'審査中',approved:'掲載中',rejected:'差し戻し'};
+const CST={issued:'未使用',used:'使用済',cancelled:'取消（返還済）'};
+const offerCard=(o,extra)=>h('div',{class:'card',style:'margin:0'},
+ h('div',{style:'display:flex;justify-content:space-between;gap:8px;align-items:flex-start'},h('b',{},(o.featured?'⭐ ':'')+o.title),h('span',{class:'st st-active'},`${num(o.cost)}pt`)),
+ h('div',{class:'muted small'},`${o.provider?.name||''}${o.provider?.tagline?' · '+o.provider.tagline:''}`),
+ h('div',{class:'small'},`${OKIND[o.kind]||o.kind} · ${CAT[o.category]||o.category}${o.regularPriceJpy?` · 通常 ${yen(o.regularPriceJpy)}`:''}${o.stock!=null?` · 残り${o.stock}`:''}`),
+ o.description?h('p',{class:'small'},o.description):null,extra||null);
+VIEWS.market=async body=>{
+ if(KIND==='admin'){
+  const list=await call('GET','/v1/admin/market');if(!list)return;
+  const row=o=>{const note=inp({value:o.reviewNote||'',placeholder:'差し戻し理由など（任意）'}),feat=h('input',{type:'checkbox',checked:o.featured});
+   const act=async st=>{if(await call('POST','/v1/admin/market',{id:o.id,status:st,featured:st==='approved'?feat.checked:false,note:note.value}))render();};
+   return h('tr',{},td(h('div',{},h('b',{},o.title),h('div',{class:'muted small'},o.description||''))),td(o.provider.name),td(`${num(o.cost)}pt`,'num'),td(OKIND[o.kind]),td(OST[o.status]||o.status),
+    td(`${num(o.clicks)} / ${num(o.codes)}`,'num'),td(h('div',{},note,h('label',{class:'small'},feat,' おすすめ掲載'),
+     h('div',{},h('button',{class:'btn small',onclick:()=>act('approved')},'承認'),' ',h('button',{class:'btn small ghost',onclick:()=>act('rejected')},'差し戻し')))));};
+  body.replaceChildren(h('p',{class:'muted small'},'参加企業が出品した特典を確認して掲載します。内容の編集があると自動で審査中に戻ります。景品表示法・各業法に反する表示、現金同等物（商品券・電子マネー等）は差し戻してください。'),
+   table(['特典','提供企業',{t:'必要pt',cls:'num'},'種類','状態',{t:'クリック / 引換',cls:'num'},'審査'],list.map(row)));
+  return;
+ }
+ const [prof,mine,codes,market]=await Promise.all([call('GET',C('/market/profile')),call('GET',C('/market/offers')),call('GET',C('/market/codes')),call('GET',C('/market'))]);
+ if(!prof)return;
+ // profile
+ const pbox=msgBox(),part=h('input',{type:'checkbox',checked:prof.participate}),tag=inp({value:prof.tagline,maxlength:200,placeholder:'例：駅前のフィットネスジム'}),
+  web=inp({value:prof.website||'',placeholder:'https://…'}),desc=h('textarea',{class:'cinput',rows:2,maxlength:1000},prof.description);
+ const saveProf=async()=>{const r=await call('POST',C('/market/profile'),{participate:part.checked,tagline:tag.value,website:web.value,description:desc.value},pbox);if(r)say(pbox,true,'保存しました');};
+ // offer form
+ const fbox=h('div',{});
+ const form=o=>{const b=msgBox(),t=inp({value:o?.title||'',maxlength:100}),d=h('textarea',{class:'cinput',rows:2,maxlength:1000},o?.description||''),
+   cat=sel(CAT,o?.category||'fitness'),kd=sel(OKIND,o?.kind||'discount'),cost=inp({type:'number',min:1,value:o?.cost||100}),price=inp({type:'number',min:0,value:o?.regularPriceJpy??''}),
+   url=inp({value:o?.url||'',placeholder:'https://…（自社の紹介・予約ページ）'}),how=inp({value:o?.howToUse||'',placeholder:'例：受付でコードを見せてください'}),
+   stock=inp({type:'number',min:0,value:o?.stock??'',placeholder:'空欄=無制限'}),lim=inp({type:'number',min:1,value:o?.perUserLimit??1}),
+   from=inp({type:'date',value:o?.startsOn||''}),to=inp({type:'date',value:o?.endsOn||''}),act=h('input',{type:'checkbox',checked:o?o.active:true});
+  return h('div',{class:'card'},h('h3',{},o?'特典を編集':'特典を出品する'),
+   h('div',{class:'form'},field('特典名',t,'wide'),field('内容',d,'wide'),field('カテゴリー',cat),field('種類',kd),field('必要ポイント',cost),field('通常価格（円・任意）',price),
+    field('紹介・予約ページ',url,'wide'),field('使い方',how,'wide'),field('在庫',stock),field('1人あたり上限',lim),field('開始日',from),field('終了日',to),h('label',{class:'small'},act,' 公開する（オフで一時停止）')),
+   h('div',{},h('button',{class:'btn small',onclick:async()=>{const r=await call('POST',C('/market/offers'),{id:o?.id,title:t.value,description:d.value,category:cat.value,kind:kd.value,cost:intOrNull(cost.value),
+     regularPriceJpy:intOrNull(price.value),url:url.value,howToUse:how.value,stock:intOrNull(stock.value),perUserLimit:intOrNull(lim.value),startsOn:from.value||null,endsOn:to.value||null,active:act.checked},b);
+     if(r){say(b,true,'保存しました。運営の審査後に掲載されます');setTimeout(render,900);}}},o?'更新して審査に出す':'出品して審査に出す'),o?h('button',{class:'btn small ghost',onclick:()=>fbox.replaceChildren(form(null))},'新規作成に戻る'):null),b,
+   h('p',{class:'muted small'},'特典は提供企業の負担による割引・お試し・無料提供です（企業間でお金のやりとりは発生しません）。内容を変更すると再審査になります。'));};
+ fbox.append(form(null));
+ // code check
+ const cbox=msgBox(),codeIn=inp({placeholder:'10桁の引換コード',maxlength:10,style:'text-transform:uppercase'});
+ const useCode=async()=>{const r=await call('POST',C('/market/codes'),{code:codeIn.value.trim(),status:'used'},cbox);if(r){say(cbox,true,`コード ${r.code} を使用済にしました`);setTimeout(render,900);}};
+ const others=(market?.offers||[]).filter(o=>!o.own);
+ body.replaceChildren(
+  h('div',{class:'kpis'},
+   h('div',{class:'kpi'},h('div',{class:'v'},num((mine||[]).filter(o=>o.live).length)),h('div',{class:'l'},'掲載中の自社特典')),
+   h('div',{class:'kpi'},h('div',{class:'v'},num((mine||[]).reduce((t,o)=>t+o.clicks,0))),h('div',{class:'l'},'クリック（紹介ページへ）')),
+   h('div',{class:'kpi'},h('div',{class:'v'},num((mine||[]).reduce((t,o)=>t+o.codes,0))),h('div',{class:'l'},'引換コード発行')),
+   h('div',{class:'kpi'},h('div',{class:'v'},num((mine||[]).reduce((t,o)=>t+o.companies,0))),h('div',{class:'l'},'利用した企業数（延べ）')),
+   h('div',{class:'kpi'},h('div',{class:'v'},num(prof.usage.codes)),h('div',{class:'l'},`今月 自社の社員が使った他社特典（${num(prof.usage.points)}pt）`))),
+  h('h2',{class:'section'},'引換コードの確認（来店・利用時）'),
+  h('div',{class:'form'},field('お客様のコード',codeIn),h('div',{},h('button',{class:'btn small',onclick:useCode},'使用済にする'))),cbox,
+  table(['発行日時','コード','特典','利用企業',{t:'pt',cls:'num'},'状態',''],(codes||[]).slice(0,50).map(x=>h('tr',{},td(new Date(x.at).toLocaleString('ja-JP')),td(h('code',{},x.code)),td(x.offer),td(x.buyer),td(x.cost,'num'),td(CST[x.status]||x.status),
+   td(x.status==='issued'?h('button',{class:'btn small ghost',onclick:async()=>{if(confirmBox('取り消すとポイントは利用者に返還されます')&&await call('POST',C('/market/codes'),{id:x.id,status:'cancelled'}))render();}},'取消'):'')))),
+  h('p',{class:'muted small'},'🔒 利用者の氏名・メールは表示されません（利用企業名とコードのみ）。'),
+  h('h2',{class:'section'},'自社の特典（出品）'),
+  table(['特典',{t:'必要pt',cls:'num'},'種類','審査','公開',{t:'クリック',cls:'num'},{t:'引換',cls:'num'},{t:'使用済',cls:'num'},''],(mine||[]).map(o=>h('tr',{},
+   td(h('div',{},h('b',{},(o.featured?'⭐ ':'')+o.title),o.reviewNote?h('div',{class:'muted small'},'運営より：'+o.reviewNote):null)),td(o.cost,'num'),td(OKIND[o.kind]),td(OST[o.status]||o.status),td(o.live?'✓ 掲載中':o.active?'—':'停止中'),
+   td(num(o.clicks),'num'),td(num(o.codes),'num'),td(num(o.used),'num'),td(h('button',{class:'btn small ghost',onclick:()=>{fbox.replaceChildren(form(o));fbox.scrollIntoView({behavior:'smooth'});}},'編集'))))),
+  fbox,
+  h('h2',{class:'section'},'自社の紹介（マーケットに表示）'),
+  h('div',{class:'form'},h('label',{class:'small'},part,' 自社の従業員がマーケットの特典を使えるようにする'),field('ひとこと紹介',tag,'wide'),field('ウェブサイト',web,'wide'),field('会社紹介',desc,'wide'),
+   h('div',{},h('button',{class:'btn small',onclick:saveProf},'保存'))),pbox,
+  h('h2',{class:'section'},`他の参加企業の特典（従業員に表示中：${others.length}件）`),
+  prof.participate?h('div',{class:'grid2',style:'display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px'},others.map(o=>offerCard(o))):h('p',{class:'muted'},'マーケットの利用をオフにしています。'));
+};
+
 
 function memberForm(m,done){
  const v=m||{};const box=msgBox();

@@ -12,6 +12,7 @@ const empty = () => ({
   who5: {}, // date -> {answers[5], score}
   points: [], // ledger: [{id, at, kind:'earn'|'give_out'|'give_in'|'grant'|'redeem', reason, ref, delta, counterparty, message}]
   lingo: {}, // date -> ['lang:phraseId']
+  marketCodes: [], // [{code, offerId, title, provider, howToUse, at}]
 });
 
 let data = load();
@@ -93,6 +94,10 @@ export const store = {
   },
   addPointsEntry(e) {
     (data.points ||= []).push(e);
+    persist();
+  },
+  addMarketCode(c) {
+    (data.marketCodes ||= []).unshift(c);
     persist();
   },
   saveLingo(date, key) {

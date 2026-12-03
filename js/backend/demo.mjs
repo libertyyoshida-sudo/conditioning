@@ -243,6 +243,62 @@ on('POST','/v1/companies/:id/redemptions',(s,[id],b)=>{company(s,id);const P=pts
  if(b.status==='cancelled'){P.ledger.push({companyId:id,memberId:x.memberId,kind:'refund',reason:'reward',delta:x.cost,at:new Date().toISOString()});const r=P.rewards.find(y=>y.id===x.rewardId);if(r&&r.stock!=null)r.stock++;}
  return {id:x.id,status:x.status};});
 
+// ---- Cross-company marketplace (mirrors api.market_* : provider-funded offers, platform review, one-time codes)
+function mkt(s){
+ if(s.market)return s.market;
+ const [c0,c1,c2]=s.companies;const ago=d=>new Date(Date.now()-d*864e5).toISOString();
+ const of=(provider,title,o)=>({id:uid(),providerId:provider.id,title,description:'',category:'other',kind:'discount',cost:100,regularPriceJpy:null,url:null,howToUse:'',stock:null,perUserLimit:1,startsOn:null,endsOn:null,
+  active:true,status:'approved',featured:false,reviewNote:null,clicks:0,createdAt:ago(5),updatedAt:ago(5),...o});
+ const offers=[
+  of(c2,'ジム1日体験 無料',{description:'マシン・スタジオ・プールが使える1日体験。ウェア・タオル貸出つき。',category:'fitness',kind:'trial',cost:150,regularPriceJpy:2200,url:'https://example.com/gym',howToUse:'受付でコードを見せてください',featured:true,clicks:42,stock:30}),
+  of(c1,'輸入ハーブティー 20%OFF',{description:'睡眠・リラックス向けのブレンド。オンラインストアで使えます。',category:'food',kind:'discount',cost:80,url:'https://example.com/tea',howToUse:'購入画面でクーポンコードに入力',clicks:18}),
+  of(c0,'工場見学＋ものづくり体験',{description:'家族で参加できる週末の工場見学とミニ工作体験。',category:'learning',kind:'free',cost:200,regularPriceJpy:3000,howToUse:'予約時にコードを伝えてください',clicks:9,stock:20,perUserLimit:2}),
+  of(c1,'英会話レッスン 初月半額',{description:'オンライン英会話。海外拠点とのやりとりに。',category:'learning',kind:'discount',cost:120,status:'pending',clicks:0,createdAt:ago(1),updatedAt:ago(1)}),
+ ];
+ const codes=[];const buyers=[c1,c0,c1,c1,c0];
+ buyers.forEach((b,i)=>codes.push({id:uid(),offerId:offers[i%2===0?0:1].id,providerId:offers[i%2===0?0:1].providerId,buyerCompanyId:b.id,cost:offers[i%2===0?0:1].cost,
+  code:Array.from({length:10},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join(''),status:i<2?'used':'issued',at:ago(i+0.5)}));
+ s.market={profiles:{[c2.id]:{participate:true,tagline:'天竜川沿いの総合スポーツクラブ',description:'',website:'https://example.com/club'},
+  [c1.id]:{participate:true,tagline:'世界の良いものを遠州へ',description:'',website:null}},offers,codes};
+ return s.market;
+}
+const live=(s,o)=>o.status==='approved'&&o.active&&(o.stock==null||o.stock>0)&&(!o.startsOn||o.startsOn<=today())&&(!o.endsOn||o.endsOn>=today())&&(mkt(s).profiles[o.providerId]?.participate??true);
+const offerJson=(s,o)=>{const c=s.companies.find(x=>x.id===o.providerId);const mp=mkt(s).profiles[o.providerId]||{};
+ const {providerId,clicks,status,active,reviewNote,createdAt,updatedAt,...rest}=o;return {...rest,provider:{id:c.id,name:c.name,tagline:mp.tagline||'',website:mp.website||null}};};
+const profileJson=(s,cid)=>{const mp=mkt(s).profiles[cid]||{};const mm=thisMonthIso();const cs=mkt(s).codes.filter(x=>x.buyerCompanyId===cid&&x.status!=='cancelled'&&x.at.slice(0,7)===mm);
+ return {participate:mp.participate??true,tagline:mp.tagline||'',description:mp.description||'',website:mp.website||null,usage:{codes:cs.length,points:cs.reduce((t,x)=>t+x.cost,0)}};};
+const httpsOk=v=>v==null||v===''||(/^https:\/\//.test(v)&&v.length<=300);
+on('GET','/v1/companies/:id/market',(s,[id])=>{company(s,id);const M=mkt(s);const part=M.profiles[id]?.participate??true;
+ return {participate:part,enabled:pts(s,id).programs[id].enabled,balance:0,offers:part?M.offers.filter(o=>live(s,o)).sort((a,b)=>(b.featured-a.featured)||(a.createdAt<b.createdAt?1:-1)).map(o=>({...offerJson(s,o),own:o.providerId===id,mine:0})):[]};});
+on('GET','/v1/companies/:id/market/profile',(s,[id])=>{company(s,id);return profileJson(s,id);});
+on('POST','/v1/companies/:id/market/profile',(s,[id],b)=>{company(s,id);if(!httpsOk(b.website))fail('invalid');const M=mkt(s);
+ M.profiles[id]={...(M.profiles[id]||{participate:true}),...Object.fromEntries(Object.entries(b).filter(([k])=>['participate','tagline','description','website'].includes(k)))};
+ if(M.profiles[id].website==='')M.profiles[id].website=null;return profileJson(s,id);});
+on('GET','/v1/companies/:id/market/offers',(s,[id])=>{company(s,id);const M=mkt(s);
+ return M.offers.filter(o=>o.providerId===id).sort((a,b)=>a.createdAt<b.createdAt?1:-1).map(o=>{const cs=M.codes.filter(x=>x.offerId===o.id&&x.status!=='cancelled');
+  return {...offerJson(s,o),status:o.status,active:o.active,reviewNote:o.reviewNote,live:live(s,o),clicks:o.clicks,codes:cs.length,used:cs.filter(x=>x.status==='used').length,companies:new Set(cs.map(x=>x.buyerCompanyId)).size};});});
+on('POST','/v1/companies/:id/market/offers',(s,[id],b)=>{company(s,id);const M=mkt(s);
+ const content=['title','description','category','kind','cost','regularPriceJpy','url','howToUse','startsOn','endsOn','perUserLimit'].some(k=>k in b);
+ if(!httpsOk(b.url))fail('invalid');
+ let o=b.id?M.offers.find(x=>x.id===b.id&&x.providerId===id):null;if(b.id&&!o)fail('not_found');
+ const pick=Object.fromEntries(Object.entries(b).filter(([k])=>k!=='id'));
+ const next={...(o||{id:uid(),providerId:id,category:'other',kind:'discount',regularPriceJpy:null,url:null,howToUse:'',description:'',stock:null,perUserLimit:1,startsOn:null,endsOn:null,active:true,featured:false,reviewNote:null,clicks:0,createdAt:new Date().toISOString()}),...pick};
+ if(!next.title||!Number.isInteger(next.cost)||next.cost<1)fail('invalid');if(next.url==='')next.url=null;
+ if(!o||content){next.status='pending';next.featured=false;}next.updatedAt=new Date().toISOString();
+ if(o)Object.assign(o,next);else M.offers.push(next);return {id:next.id,status:next.status};});
+on('GET','/v1/companies/:id/market/codes',(s,[id])=>{company(s,id);const M=mkt(s);
+ return M.codes.filter(x=>x.providerId===id).sort((a,b)=>(a.status==='issued'?0:1)-(b.status==='issued'?0:1)||(a.at<b.at?1:-1))
+  .map(x=>({id:x.id,code:x.code,status:x.status,cost:x.cost,at:x.at,offer:M.offers.find(o=>o.id===x.offerId)?.title,buyer:s.companies.find(c=>c.id===x.buyerCompanyId)?.name}));});
+on('POST','/v1/companies/:id/market/codes',(s,[id],b)=>{company(s,id);const M=mkt(s);if(!['used','cancelled'].includes(b.status))fail('invalid');
+ const x=M.codes.find(c=>c.providerId===id&&(b.code?c.code===String(b.code).trim().toUpperCase():c.id===b.id));if(!x)fail('not_found');if(x.status!=='issued')fail('conflict');
+ x.status=b.status;if(b.status==='cancelled'){const o=M.offers.find(y=>y.id===x.offerId);if(o&&o.stock!=null)o.stock++;}
+ return {id:x.id,code:x.code,status:x.status};});
+on('GET','/v1/admin/market',s=>{const M=mkt(s);return M.offers.slice().sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||(a.updatedAt<b.updatedAt?1:-1))
+ .map(o=>({...offerJson(s,o),status:o.status,active:o.active,reviewNote:o.reviewNote,live:live(s,o),clicks:o.clicks,codes:M.codes.filter(x=>x.offerId===o.id&&x.status!=='cancelled').length,updatedAt:o.updatedAt}));});
+on('POST','/v1/admin/market',(s,_,b)=>{const o=mkt(s).offers.find(x=>x.id===b.id);if(!o)fail('not_found');if(b.status&&!['approved','rejected','pending'].includes(b.status))fail('invalid');
+ if(b.status)o.status=b.status;if(b.featured!==undefined)o.featured=!!b.featured;if(b.note!==undefined)o.reviewNote=b.note||null;if(o.status!=='approved')o.featured=false;
+ return {id:o.id,status:o.status,featured:o.featured};});
+
 export function createDemoBackend(storage=globalThis.localStorage){
  let state;
  const load=()=>{if(state)return state;try{state=JSON.parse(storage?.getItem(KEY)||'null');}catch{state=null;}if(!state){state=seed();save();}return state;};

@@ -186,6 +186,11 @@ const SAMPLE_FEED = [
   { from: 'Lucas', to: 'Linh', amount: 10, message: 'Obrigado for teaching me Vietnamese numbers 🙌' },
   { from: 'Sato', to: 'Wei', amount: 15, message: '腰痛対策のメニュー共有ありがとう' },
 ];
+const SAMPLE_OFFERS = [
+  { id: 'gym-trial', featured: true, icon: '🏋️', provider: '天竜スポーツクラブ', cost: 150, regular: 2200, title: { ja: 'ジム1日体験 無料', en: 'Free 1-day gym trial' }, how: { ja: '受付でコードを見せてください', en: 'Show the code at reception' } },
+  { id: 'factory', icon: '🏭', provider: '浜松やらまいか製作所', cost: 200, regular: 3000, title: { ja: '工場見学＋ものづくり体験', en: 'Factory tour + craft workshop' }, how: { ja: '予約時にコードを伝えてください', en: 'Give the code when you book' } },
+  { id: 'tea', icon: '🍵', provider: '遠州グローバル商事', cost: 80, title: { ja: '輸入ハーブティー 20%OFF', en: '20% off imported herbal tea' }, how: { ja: 'オンラインストアでクーポンに入力', en: 'Enter as a coupon in the online store' } },
+];
 const SAMPLE_REWARDS = [
   { id: 'massage', icon: '💆', cost: 300, title: { ja: 'マッサージ30分', en: '30-min massage' } },
   { id: 'gym', icon: '🏋️', cost: 500, title: { ja: 'ジム1日利用券', en: 'Gym day pass' } },
@@ -682,6 +687,28 @@ const VIEWS = {
           h('div', { class: 'small' }, `“${f.message}”`),
           h('div', { class: 'muted small' }, fmt.format(f.at)))),
         h('p', { class: 'muted small' }, `(${t('ex_sample')})`)),
+      card(`🏪 ${t('pt_market')}`,
+        h('p', { class: 'muted small' }, t('pt_marketLead')),
+        ...SAMPLE_OFFERS.map((o) => h('div', { class: 'reward offer' + (o.featured ? ' featured' : '') },
+          h('div', {},
+            h('b', {}, `${o.featured ? '⭐ ' : ''}${o.icon} ${o.title[ui] || o.title.en}`),
+            h('div', { class: 'muted small' }, `${o.provider}${o.regular ? ` · ${t('pt_regular')} ¥${o.regular.toLocaleString()}` : ''} · ${o.cost} pt`)),
+          h('button', { class: 'btn small', disabled: bal < o.cost, onclick: () => {
+            const x = redeemEntry(ledger, { id: o.id, cost: o.cost, title: o.title[ui] || o.title.en });
+            if (x.error) return toast(t('pt_err_balance'));
+            store.addPointsEntry(x.entry);
+            const code = Array.from({ length: 10 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+            store.addMarketCode({ code, offerId: o.id, title: o.title[ui] || o.title.en, provider: o.provider, howToUse: o.how[ui] || o.how.en, at: Date.now() });
+            toast(`🎟️ ${code}`);
+            keep();
+          } }, t('pt_get'))))),
+      (d.marketCodes || []).length
+        ? card(`🎟️ ${t('pt_myCodes')}`, h('p', { class: 'muted small' }, t('pt_codeLead')),
+            ...d.marketCodes.slice(0, 10).map((c) => h('div', { class: 'feed' },
+              h('div', {}, h('b', {}, c.title), h('span', { class: 'muted small' }, ` · ${c.provider}`)),
+              h('div', { class: 'code-big' }, c.code),
+              h('div', { class: 'muted small' }, `${c.howToUse} · ${fmt.format(c.at)}`))))
+        : null,
       card(`🛍️ ${t('pt_rewards')}`,
         ...SAMPLE_REWARDS.map((r) => h('div', { class: 'reward' },
           h('div', {}, h('b', {}, `${r.icon} ${r.title[ui] || r.title.en}`), h('div', { class: 'muted small' }, `${r.cost} pt`)),

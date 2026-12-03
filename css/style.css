@@ -233,3 +233,5 @@ p.error { color: #c0392b; min-height: 1em; }
 html[dir="rtl"] [lang]:not([lang="ar"]):not(html) { direction: ltr; unicode-bidi: isolate; }
 html[dir="rtl"] .hero::after { right: auto; left: 14px; transform: rotate(-12deg) scaleX(-1); }
 html[dir="rtl"] .hero-big { transform-origin: right; transform: rotate(2deg); }
+.code-big { font-family: ui-monospace, monospace; font-size: 1.5rem; font-weight: 800; letter-spacing: .12em; background: #f6f7fb; border: 1.5px dashed var(--navy); border-radius: 10px; padding: 6px 10px; text-align: center; margin: 4px 0; }
+.reward.offer.featured { background: #fffaf0; border-radius: 10px; padding-left: 6px; padding-right: 6px; }

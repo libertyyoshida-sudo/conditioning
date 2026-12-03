@@ -45,7 +45,7 @@ test('every phrase has all languages, romanization for non-Latin scripts', () =>
   for (const p of LINGO) {
     assert.ok(CATS.includes(p.cat), p.id);
     for (const l of LINGO_LANGS) assert.ok(p.t[l], `${p.id}.${l}`);
-    for (const l of ['ja', 'zh', 'ko', 'ne', 'bn', 'ar']) assert.ok(p.r[l], `${p.id} romanization ${l}`);
+    for (const l of ['ja', 'zh', 'ko', 'ne', 'bn', 'ar', 'my']) assert.ok(p.r[l], `${p.id} romanization ${l}`);
   }
   assert.equal(NUMBERS.length, 10);
   assert.equal(new Set(LINGO.map((p) => p.id)).size, LINGO.length);

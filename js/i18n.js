@@ -99,6 +99,7 @@ export const STR = {
     wb_due: '今週のWellbeingチェックがまだです', wb_answer: '回答する', wb_last: '最新',
     kpi_title: '健康経営の指標（直近30日）', kpi_cond: 'コンディション', kpi_post: '姿勢', kpi_wb: 'Wellbeing (WHO-5)', kpi_pres: 'プレゼンティーズム', kpi_abs: 'アブセンティーズム', kpi_absUnit: '日',
     tm_who5: '平均Wellbeing', tm_abs: '平均欠勤日数/月', tm_lossBreak: 'うちプレゼンティーズム {p} / アブセンティーズム {a}',
+    pt_market: '参加企業の特典', pt_marketLead: '参加企業が提供する割引・体験・プレゼントとポイントを交換できます。企業同士の応援にもなります。', pt_get: '交換する', pt_myCodes: 'マイ引換コード', pt_codeLead: 'お店や申込画面でこのコードを見せてください', pt_left: '残り', pt_regular: '通常',
     pt_you: 'あなた', pt_title: 'ウェルネスポイント', pt_lead: '体を整えるとたまり、仲間に「ありがとう」でGiveでき、福利厚生と交換できます。',
     pt_balance: '保有ポイント', pt_earned: '今月たまった', pt_received: 'もらった', pt_given: 'Giveした', pt_redeemed: '交換した',
     pt_rules: 'ポイントのため方', pt_r_checkin: '朝のチェックイン', pt_r_session: 'メニュー1種目', pt_r_posture: '姿勢チェック', pt_r_who5: 'Wellbeingチェック', pt_r_event: '交流イベント参加', pt_r_lingo: '言葉を1つ練習', pt_cap: '1日の上限',
@@ -215,6 +216,7 @@ export const STR = {
     wb_due: "This week's wellbeing check is due", wb_answer: 'Answer', wb_last: 'Latest',
     kpi_title: 'Wellness KPIs (last 30 days)', kpi_cond: 'Condition', kpi_post: 'Posture', kpi_wb: 'Wellbeing (WHO-5)', kpi_pres: 'Presenteeism', kpi_abs: 'Absenteeism', kpi_absUnit: 'days',
     tm_who5: 'Avg. wellbeing', tm_abs: 'Avg. absent days / month', tm_lossBreak: 'Presenteeism {p} / Absenteeism {a}',
+    pt_market: 'Offers from partner companies', pt_marketLead: 'Exchange points for discounts, trials and gifts offered by participating companies, and support each other.', pt_get: 'Exchange', pt_myCodes: 'My codes', pt_codeLead: 'Show this code at the shop or enter it when you book', pt_left: 'left', pt_regular: 'Regular',
     pt_you: 'You', pt_title: 'Wellness points', pt_lead: 'Earn points by tuning your body, give them to colleagues as a thank-you, and exchange them for benefits.',
     pt_balance: 'Balance', pt_earned: 'Earned this month', pt_received: 'Received', pt_given: 'Given', pt_redeemed: 'Exchanged',
     pt_rules: 'How to earn', pt_r_checkin: 'Morning check-in', pt_r_session: 'One exercise', pt_r_posture: 'Posture check', pt_r_who5: 'Wellbeing check', pt_r_event: 'Exchange event', pt_r_lingo: 'Practice one phrase', pt_cap: 'Daily limit',
@@ -248,7 +250,7 @@ export const STR = {
 Object.assign(STR, MORE);
 export const LANGS = [
   ['ja', '日本語'], ['en', 'English'], ['pt', 'Português'], ['es', 'Español'], ['tl', 'Filipino'], ['vi', 'Tiếng Việt'],
-  ['zh', '简体中文'], ['ko', '한국어'], ['id', 'Bahasa Indonesia'], ['ne', 'नेपाली'], ['bn', 'বাংলা'], ['fr', 'Français'], ['ar', 'العربية'],
+  ['zh', '简体中文'], ['ko', '한국어'], ['id', 'Bahasa Indonesia'], ['ne', 'नेपाली'], ['bn', 'বাংলা'], ['fr', 'Français'], ['ar', 'العربية'], ['my', 'မြန်မာ'],
 ];
 const pick = () => {
   const saved = localStorage.getItem('cond.lang');
