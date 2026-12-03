@@ -9,6 +9,7 @@ export const SOURCES = [
   { id: 'nishino', ja: '西野精治『スタンフォード式 最高の睡眠』（サンマーク出版）', en: 'Seiji Nishino, "The Stanford Method for Ultimate Sound Sleep"' },
   { id: 'ikeda', ja: '池田光史『歩く マジで人生が変わる習慣』（NewsPicksパブリッシング）', en: 'Mitsufumi Ikeda, "Walking: A Habit That Really Changes Your Life" (NewsPicks Publishing, Japanese)' },
   { id: 'fukuda', ja: '福田英宏『リカバリー解体新書 休養と疲労の構造がわかれば誰でも回復できる』（カンゼン）', en: 'Hidehiro Fukuda, "Recovery Anatomy" (Kanzen, Japanese)' },
+  { id: 'fukudaTalk', ja: '福田英宏（『リカバリー解体新書』著者）のインタビュー記事（NEW ROAD MEDIA／merrily）', en: 'Interviews with Hidehiro Fukuda, author of "Recovery Anatomy" (NEW ROAD MEDIA / merrily, Japanese)' },
 ];
 
 export const FORM = {
@@ -49,8 +50,18 @@ export const RECOVERY_IDEAS = [
     en: { t: 'Make the first 90 minutes of sleep deep', b: 'The quality of the first deep sleep shapes the next day. Finish your bath about 90 minutes before bed, avoid bright screens before sleep and keep a similar wake-up time even on days off.' } },
   { src: 'fukuda', icon: '🔀', ja: { t: '疲れは自律神経から整える', b: '疲れは筋肉だけでなく、自律神経や脳にもたまるという考え方。疲れは体からの早めのサイン。1日の「オン（仕事・練習）」と「オフ（回復）」の時間を書き出して、切り替えを設計しましょう。睡眠は量・質・リズムの3つで見直します。' },
     en: { t: 'Recover through the autonomic nervous system', b: 'Fatigue builds up not only in muscles but also in the nervous system and brain, and it is an early warning sign. Write down your daily "on" (work, training) and "off" (recovery) times and design the switch. Check sleep for amount, quality and rhythm.' } },
-  { src: 'fukuda', icon: '♨️', ja: { t: 'スマホ疲れを減らし、お風呂で回復スイッチ', b: 'スマホの見すぎは、気づきにくい「鈍い疲れ」のもと。寝る前は画面オフの時間をつくり、身の回りを片づけて脳の負担を減らす。湯船にゆっくりつかって体を温め、その後に軽いストレッチ。持病のある人や体調が悪い日は無理をしないでください。' },
-    en: { t: 'Cut phone fatigue, switch on recovery in the bath', b: 'Too much screen time causes a dull, hard-to-notice fatigue. Make screen-free time before bed and tidy your space to ease the load on your brain. Soak in a warm bath, then stretch lightly. Skip it if you have a health condition or feel unwell.' } },
+  { src: 'fukuda', icon: '🚶', ja: { t: '横になるより「散歩＋α」', b: 'じっと横になるだけの休み方より、軽く体を動かす休み方のほうが回復しやすいという考え方。散歩＋αを1回20〜30分、週に合計90〜150分が目安。強さより回数を大事に、少なくとも1時間に1回は立ち、階段やトイレついでに歩く。座ったままでも足踏みやかかとの上げ下げを。' },
+    en: { t: 'A walk "plus a little" beats lying still', b: 'Light movement helps you recover more than just lying down. Aim for a walk plus a little extra, 20–30 min at a time, 90–150 min a week in total. Frequency over intensity: stand at least once an hour, take the stairs, and march or raise your heels even while seated.' } },
+  { src: 'fukuda', icon: '🧠', ja: { t: '疲れを4つに分けて「見える化」', b: '疲れを「感情」「頭（認知）」「体」「自律神経」の4つに分けて、自分はどれかをつかむ。飽きる・効率が落ちる・眠くなるは脳が疲れたサイン。こまめに作業を切り替えたり短い仮眠を入れたりして、毎日のチェックインで記録して続けましょう。' },
+    en: { t: 'Sort fatigue into four types and make it visible', b: 'Split fatigue into emotional, mental (cognitive), physical and autonomic, and find which one you have. Getting bored, slowing down and feeling sleepy are signs of a tired brain: switch tasks often or take a short nap, and keep tracking it in your daily check-in.' } },
+  { src: 'fukuda', icon: '🪑', ja: { t: '疲れにくい座り方', b: '耳・肩・腰が一直線。椅子の奥まで座ってお尻を背もたれにつけ、ひざは90度、足の裏全体を床につける。' },
+    en: { t: 'Sit in a way that tires you less', b: 'Ears, shoulders and hips in one line. Sit all the way back with your hips against the backrest, knees at 90 degrees and feet flat on the floor.' } },
+  { src: 'fukuda', icon: '♨️', ja: { t: 'スマホ疲れを減らし、お風呂で回復スイッチ', b: 'スマホを長く見ていると、疲れていること自体に気づきにくくなる。身の回りを片づけて脳の負担も軽く。しっかり回復したい日は、熱めのお湯（40〜42℃）に約20分つかる入浴を週1〜2回、その後に首・肩甲骨まわりを短くストレッチ。持病のある人や体調の悪い日は無理をしないでください。' },
+    en: { t: 'Cut phone fatigue, switch on recovery in the bath', b: 'Long screen time makes it harder to even notice you are tired. Tidy your space to ease the load on your brain. On days you want a deep recovery, soak in hot water (40–42°C) for about 20 minutes, once or twice a week, then briefly stretch your neck and shoulder blades. Skip it if you have a health condition or feel unwell.' } },
+  { src: 'fukudaTalk', icon: '🌅', ja: { t: '朝のスイッチを入れる順番', b: '起きたら外の光を5分以上浴びる（部屋の明かりでは足りない）。うがいをしてから水か白湯を1杯、それから朝ごはん。バナナ・豆腐・納豆・豆乳・ヨーグルトなどは、夜の眠りにつながる材料をとりやすい食品。よく噛み、スマホを見ながらの「ながら食べ」はしない。' },
+    en: { t: 'Switch on your morning in this order', b: 'After waking, get at least 5 minutes of outdoor light (room lights are not enough). Rinse your mouth, drink a glass of water or warm water, then eat breakfast. Bananas, tofu, natto, soy milk and yogurt help supply what your body later uses for sleep. Chew well and don\'t eat while looking at your phone.' } },
+  { src: 'fukudaTalk', icon: '🌙', ja: { t: '夜と休日のリズムを崩さない', b: '夕食は寝る3時間前まで、カフェインは15時以降控える。昼寝は15時前に20〜30分まで。寝だめはいつもより2時間以内。お風呂は寝る約90分前にぬるめ（38〜40℃）で10〜15分。寝る1時間前から照明を暖かい色に落とし、スマホは寝室に持ち込まない。' },
+    en: { t: 'Keep the rhythm on nights and days off', b: 'Finish dinner 3 hours before bed and avoid caffeine after 3 pm. Nap before 3 pm for 20–30 minutes at most. Sleep in no more than 2 hours longer than usual. Take a warm (38–40°C) bath for 10–15 minutes about 90 minutes before bed, dim to warm lights an hour before, and keep your phone out of the bedroom.' } },
 ];
 
 /** Suggest recovery types from today's check-in (fatigue 1–5, mood 1–5, sleepHours). */
