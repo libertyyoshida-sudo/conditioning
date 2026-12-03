@@ -126,3 +126,24 @@ export function chime() {
 }
 /** Call inside a click handler so iOS allows audio afterwards. */
 export function unlockAudio() { ac(); }
+
+/** Hamamatsu-festival style intro: accelerating taiko hits and a short trumpet (rappa) call. */
+export function festival() {
+  if (!ac()) return;
+  const t0 = ctx.currentTime + 0.02, out = ctx.destination;
+  const taiko = (t, g) => {
+    const o = ctx.createOscillator(), gg = ctx.createGain();
+    o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.25);
+    gg.gain.setValueAtTime(g, t); gg.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+    o.connect(gg); gg.connect(out); o.start(t); o.stop(t + 0.45);
+  };
+  [0, 0.16, 0.3, 0.42, 0.5].forEach((d, i) => taiko(t0 + d, 0.55 + i * 0.08));
+  // trumpet: sawtooth through a bright filter, "pa-pa-paa"
+  [[72, 0.08], [72, 0.08], [79, 0.3]].reduce((t, [m, dur]) => {
+    const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = 'sawtooth'; o.frequency.value = hz(m); f.type = 'lowpass'; f.frequency.value = 2600;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.13, t + 0.015); g.gain.setTargetAtTime(0, t + dur, 0.05);
+    o.connect(f); f.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.3);
+    return t + dur + 0.04;
+  }, t0 + 0.05);
+}

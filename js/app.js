@@ -13,6 +13,7 @@ import { detectPose, drawSkeleton, loadLandmarker } from './pose.js';
 import { motionPlayer } from './avatar.js';
 import { RULES, DAILY_CAP, MAX_GIVE, balance, giveEntry, redeemEntry, monthStats } from './points.js';
 import { LINGO, LINGO_LANGS, CATS, byCat, NUMBERS, POSITIVE, CHEER, targetLang, voiceStatus, speak, unlockSpeech } from './lingo.js';
+import { SHOUT_STYLES, yaramaika } from './shout.js';
 import { MOODS, moodFor, startBgm, stopBgm, bgmPlaying, setVolume, chime, unlockAudio } from './sound.js';
 
 const $main = document.getElementById('main');
@@ -98,9 +99,10 @@ function celebrate(text = t('yaramaika'), phrase = null) {
   navigator.vibrate?.([60, 40, 120]);
   clearTimeout(celebrateTimer);
   const pr = store.get().profile || {};
-  if (pr.yaramaikaSound !== false) { chime(); speak('やらまいか！', 'ja', 1.05); }
-  if (phrase && pr.lingoVoice !== false) speak(phrase.text, phrase.lang, 0.85, phrase.roman, pr.yaramaikaSound !== false);
-  celebrateTimer = setTimeout(() => el.remove(), phrase ? 2600 : 1800);
+  if (pr.yaramaikaSound !== false) yaramaika(pr.shoutStyle || 'male');
+  else chime();
+  if (phrase && pr.lingoVoice !== false) setTimeout(() => speak(phrase.text, phrase.lang, 0.85, phrase.roman, true), pr.yaramaikaSound !== false ? 2600 : 0);
+  celebrateTimer = setTimeout(() => el.remove(), phrase ? 3200 : 2200);
 }
 function who5Card(onDone) {
   const ans = [null, null, null, null, null];
@@ -220,6 +222,13 @@ function soundCard() {
   return h('details', { class: 'card sound' },
     h('summary', {}, `🔊 ${t('snd_title')}`),
     chk('yaramaikaSound', t('snd_yaramaika')),
+    (() => {
+      const sel = h('select', { class: 'cinput', onchange: (e) => store.setProfile({ shoutStyle: e.target.value }) },
+        ...SHOUT_STYLES.map((k) => h('option', { value: k }, t('snd_shout_' + k))));
+      sel.value = pr.shoutStyle || 'male';
+      return h('div', { class: 'shout-pick' }, h('label', {}, t('snd_shout')), h('div', { class: 'row-inline' }, sel,
+        h('button', { type: 'button', class: 'btn small', onclick: () => { unlockAudio(); unlockSpeech(); yaramaika(sel.value); } }, `📣 ${t('snd_tryShout')}`)));
+    })(),
     chk('bgm', t('snd_bgm')),
     h('label', { class: 'check' }, t('snd_vol'), ' ', vol),
     h('p', { class: 'muted small' }, t('snd_try')),

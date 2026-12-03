@@ -239,3 +239,4 @@ html[dir="rtl"] .hero-big { transform-origin: right; transform: rotate(2deg); }
 .card.sound input[type=range] { width: 60%; vertical-align: middle; }
 .voice-note { background: #f6f7fb; border-radius: 10px; padding: 8px 10px; margin: 8px 0; }
 .voice-note p { margin: 0 0 6px; }
+.row-inline { display: flex; gap: 8px; align-items: center; } .row-inline select { flex: 1; } .shout-pick { margin: 8px 0; }
