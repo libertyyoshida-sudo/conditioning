@@ -12,6 +12,7 @@ const empty = () => ({
   who5: {}, // date -> {answers[5], score}
   points: [], // ledger: [{id, at, kind:'earn'|'give_out'|'give_in'|'grant'|'redeem', reason, ref, delta, counterparty, message}]
   lingo: {}, // date -> ['lang:phraseId']
+  recovery: {}, // date -> ['rest'|'move'|...]
   marketCodes: [], // [{code, offerId, title, provider, howToUse, at}]
 });
 
@@ -94,6 +95,12 @@ export const store = {
   },
   addPointsEntry(e) {
     (data.points ||= []).push(e);
+    persist();
+  },
+  toggleRecovery(date, id) {
+    const l = ((data.recovery ||= {})[date] ||= []);
+    const i = l.indexOf(id);
+    if (i === -1) l.push(id); else l.splice(i, 1);
     persist();
   },
   addMarketCode(c) {

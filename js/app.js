@@ -14,6 +14,7 @@ import { motionPlayer } from './avatar.js';
 import { RULES, DAILY_CAP, MAX_GIVE, balance, giveEntry, redeemEntry, monthStats } from './points.js';
 import { LINGO, LINGO_LANGS, CATS, byCat, NUMBERS, POSITIVE, CHEER, targetLang, voiceStatus, speak, unlockSpeech } from './lingo.js';
 import { SHOUT_STYLES, yaramaika } from './shout.js';
+import { SOURCES, FORM, WALK_IDEAS, REST_TYPES, RECOVERY_IDEAS, suggestRest } from './walk.js';
 import { MOODS, moodFor, startBgm, stopBgm, bgmPlaying, setVolume, chime, unlockAudio } from './sound.js';
 
 const $main = document.getElementById('main');
@@ -276,6 +277,7 @@ const VIEWS = {
           return h('a', { href: '#lingo', class: 'stat link' }, h('div', { class: 'label' }, '🗣️ ' + t('lg_title')),
             h('div', { class: 'phrase', lang: lg }, ph.t[lg]), h('div', { class: 'muted small' }, ph.t[getLang()] || ph.t.en));
         })()),
+      h('a', { href: '#walk', class: 'notice' }, `👟 ${t('wk_title')} → ${t('wk_link')}`),
       card(t('todayMenu') + (sport ? ` · ${sport.icon} ${sportName(sport)}` : ''),
         h('ol', { class: 'mini-list' }, ...rec.map((e) => h('li', {}, exName(e)))),
         h('a', { href: '#menu', class: 'btn' }, t('mn_start'))),
@@ -522,6 +524,7 @@ const VIEWS = {
     return h('div', {},
       h('h1', {}, t('mn_title')),
       soundCard(),
+      h('a', { href: '#walk', class: 'notice' }, `👟 ${t('wk_title')} → ${t('wk_link')}`),
       baPanel(),
       h('p', { class: 'muted' }, t('mn_lead')),
       chips,
@@ -769,6 +772,105 @@ const VIEWS = {
           h('b', { class: e.delta >= 0 ? 'plus' : 'minus' }, `${e.delta >= 0 ? '+' : ''}${e.delta}`))))
           : h('p', { class: 'muted' }, '—')),
       h('p', { class: 'muted small' }, t('pt_future')),
+    );
+  },
+
+  walk() {
+    const d = store.get();
+    const ui = getLang();
+    const L = (o) => o[ui] || o.en;
+    const src = (id) => SOURCES.find((x) => x.id === id);
+    const say = (text) => { if (store.get().profile?.lingoVoice !== false) speak(text, ui === 'ja' ? 'ja' : 'en', 1); };
+    const idea = (x) => h('div', { class: 'idea' },
+      h('div', { class: 'idea-head' }, h('span', { class: 'ico' }, x.icon), h('b', {}, L(x).t)),
+      h('p', {}, L(x).b),
+      h('div', { class: 'muted small' }, `📚 ${L(src(x.src))}`));
+    // --- interval walking timer
+    const stage = h('div', { class: 'iw-stage' }, t('wk_ready'));
+    const clock = h('div', { class: 'iw-clock' }, '--:--');
+    const setSel = h('select', { class: 'cinput' }, h('option', { value: '3' }, t('wk_full')), h('option', { value: '1' }, t('wk_short')));
+    let iv = 0;
+    const stopIw = () => { clearInterval(iv); iv = 0; stopBgm(); stage.textContent = t('wk_ready'); clock.textContent = '--:--'; stage.className = 'iw-stage'; };
+    const startIw = () => {
+      unlockSpeech(); unlockAudio();
+      clearInterval(iv);
+      const min = +setSel.value, sets = 5, total = sets * 2;
+      let phase = 0, left = min * 60;
+      const pr = store.get().profile || {};
+      const show = () => {
+        const fast = phase % 2 === 0;
+        stage.textContent = `${fast ? '⚡ ' + t('wk_fast') : '🚶 ' + t('wk_slow')}  ${Math.floor(phase / 2) + 1}/${sets}`;
+        stage.className = 'iw-stage ' + (fast ? 'fast' : 'slow');
+        say(fast ? t('wk_fastSay') : t('wk_slowSay'));
+        if (pr.bgm !== false) { setVolume((pr.bgmVol ?? 40) / 100); startBgm(fast ? 'active' : 'calm'); }
+      };
+      show();
+      iv = setInterval(() => {
+        left--;
+        clock.textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+        if (left > 0) return;
+        phase++;
+        if (phase >= total) {
+          stopIw();
+          if (!(store.get().sessions[today()] || []).includes('walkInterval')) store.toggleSession(today(), 'walkInterval');
+          celebrate(t('yaramaika'), cheer());
+          award('session', `${today()}:walkInterval`);
+          return;
+        }
+        left = min * 60;
+        show();
+      }, 1000);
+    };
+    // --- belly-pressure breathing guide (5 s in / 5 s out x 5)
+    const ball = h('div', { class: 'breath-ball' });
+    const bLabel = h('div', { class: 'breath-label' }, t('wk_breathReady'));
+    let bt = 0;
+    const startBreath = () => {
+      unlockSpeech();
+      clearInterval(bt);
+      let n = 0;
+      const tick = () => {
+        if (n >= 10) { clearInterval(bt); ball.className = 'breath-ball'; bLabel.textContent = t('wk_breathDone'); say(t('wk_breathDone')); return; }
+        const inhale = n % 2 === 0;
+        ball.className = 'breath-ball ' + (inhale ? 'in' : 'out');
+        bLabel.textContent = `${inhale ? t('wk_in') : t('wk_out')}  ${Math.floor(n / 2) + 1}/5`;
+        say(inhale ? t('wk_in') : t('wk_out'));
+        n++;
+      };
+      tick();
+      bt = setInterval(tick, 5000);
+    };
+    // --- 7 types of rest
+    const c = d.checkins[today()];
+    const sug = suggestRest(c);
+    const doneR = new Set(d.recovery?.[today()] || []);
+    const restGrid = h('div', { class: 'rest-grid' }, ...REST_TYPES.map((r) => h('button', {
+      type: 'button', class: 'rest' + (doneR.has(r.id) ? ' on' : '') + (sug.includes(r.id) ? ' sug' : ''),
+      onclick: (e) => { store.toggleRecovery(today(), r.id); e.currentTarget.classList.toggle('on'); },
+    }, h('span', { class: 'ico' }, r.icon), h('b', {}, L(r)[0]), h('small', {}, L(r)[1]))));
+    const steps = d.metrics?.[today()]?.steps;
+    return h('div', {},
+      h('div', { class: 'hero' }, h('div', { class: 'hero-big' }, '👟 ' + t('wk_title')), h('p', {}, t('wk_lead'))),
+      h('h2', { class: 'section' }, '🚶 ' + t('wk_walk')),
+      card(`🧍 ${t('wk_form')}`, h('ol', { class: 'steps' }, ...L(FORM).map((x) => h('li', {}, x)))),
+      card(`⚡ ${t('wk_timer')}`,
+        h('p', { class: 'muted small' }, t('wk_timerLead')),
+        setSel, stage, clock,
+        h('div', { class: 'btn-row' }, h('button', { class: 'btn', onclick: startIw }, `▶ ${t('mn_start')}`), h('button', { class: 'btn ghost', onclick: stopIw }, `■ ${t('snd_stop')}`))),
+      card(`👣 ${t('wk_steps')}`,
+        h('div', { class: 'bar' }, h('div', { style: `width:${Math.min(100, Math.round(((steps || 0) / 8000) * 100))}%` })),
+        h('p', { class: 'center' }, steps != null ? `${steps.toLocaleString()} / 8,000 ${t('wk_stepUnit')}` : t('wk_noSteps')),
+        h('a', { href: '#records', class: 'btn small ghost' }, t('wk_enterSteps'))),
+      ...WALK_IDEAS.map((x) => card('', idea(x))),
+      h('h2', { class: 'section' }, '🔋 ' + t('wk_recovery')),
+      card(`🧩 ${t('wk_restTypes')}`,
+        h('p', { class: 'muted small' }, c ? t('wk_sugFromCheckin') : t('wk_sugDefault')),
+        restGrid,
+        h('p', { class: 'muted small' }, `📚 ${L(src('katano'))}`)),
+      card(`🫁 ${t('wk_breath')}`, ball, bLabel, h('button', { class: 'btn', onclick: startBreath }, `▶ ${t('mn_start')}`)),
+      ...RECOVERY_IDEAS.map((x) => card('', idea(x))),
+      card(`📚 ${t('wk_sources')}`, h('ul', { class: 'mini-list' }, ...SOURCES.map((x) => h('li', {}, L(x)))), h('p', { class: 'muted small' }, t('wk_sourceNote'))),
+      h('p', { class: 'muted small' }, t('disclaimer')),
     );
   },
 
