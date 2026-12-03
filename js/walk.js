@@ -13,8 +13,8 @@ export const SOURCES = [
 ];
 
 export const FORM = {
-  ja: ['目線は10〜15m先。あごを軽く引く', '耳・肩・腰・くるぶしが一直線になるように、頭のてっぺんを上から引っぱられる感じで', 'かかとから着地して、足裏→親指のつけ根で地面を押し出す', '腕は前に振るより「ひじを後ろに引く」。肩の力は抜く', 'いつもより足半分だけ歩幅を広く。おへそから前に進むイメージ', 'スマホを見ながら・猫背のまま長く歩かない'],
-  en: ['Look 10–15 m ahead, chin slightly tucked', 'Ears, shoulders, hips and ankles in one line, as if pulled up from the crown of your head', 'Land on the heel, roll through the sole and push off from the base of the big toe', 'Drive the elbows back rather than swinging forward; relax the shoulders', 'Take a step half a foot longer than usual; lead from your navel', 'Avoid long walks while looking at your phone or slouching'],
+  ja: ['目線は10〜15m先。あごを軽く引く', '耳・肩・腰・くるぶしが一直線になるように、頭のてっぺんを上から引っぱられる感じで', 'かかとから着地して、足裏→親指のつけ根で地面を押し出す', '腕は前に振るより「ひじを後ろに引く」。肩の力は抜く', '足指を広げて、指で地面をとらえる感覚で', 'いつもより足半分だけ歩幅を広く。おへそから前に進むイメージ', 'スマホを見ながら・猫背のまま長く歩かない'],
+  en: ['Look 10–15 m ahead, chin slightly tucked', 'Ears, shoulders, hips and ankles in one line, as if pulled up from the crown of your head', 'Land on the heel, roll through the sole and push off from the base of the big toe', 'Spread your toes and feel the ground with them', 'Drive the elbows back rather than swinging forward; relax the shoulders', 'Take a step half a foot longer than usual; lead from your navel', 'Avoid long walks while looking at your phone or slouching'],
 };
 
 export const WALK_IDEAS = [
@@ -24,10 +24,18 @@ export const WALK_IDEAS = [
     en: { t: 'Moderate intensity over step count', b: 'Not just more steps: include time walking at a pace where you can barely keep talking. A guide is 8,000 steps a day with 20 minutes at moderate intensity – and don\'t overdo it.' } },
   { src: 'hansen', icon: '🧠', ja: { t: '歩くと脳が元気になる', b: '心拍数が上がる有酸素運動は、集中力・気分・ストレスへの強さに良い影響があるという考え方。少し息がはずむくらいの散歩やジョギングを、週に数回・30分ほど。会議前の5分の早歩きもおすすめ。' },
     en: { t: 'Walking powers the brain', b: 'Cardio that raises your heart rate helps focus, mood and stress resilience. Walk or jog a few times a week for about 30 minutes, a little out of breath. Even 5 minutes of brisk walking before a meeting helps.' } },
-  { src: 'ikeda', icon: '💡', ja: { t: '考えごとは歩きながら', b: '人の体はもともと歩くようにできていて、座りっぱなしは後から運動しても取り返しにくいという考え方。30分座ったら立って少し歩く。1on1や考えごとは「歩きながらミーティング」にすると、アイデアも出やすくなります。' },
-    en: { t: 'Think while you walk', b: 'Our bodies are made to walk, and long sitting is hard to cancel out with exercise later. Stand up and walk a little every 30 minutes, and try walking meetings for 1-on-1s or thinking – ideas come more easily on the move.' } },
-  { src: 'ikeda', icon: '🦶', ja: { t: '足と靴を見直す・自然の中を歩く', b: '足指が自由に動いて地面をつかめる、足に合った靴を選ぶ。見た目より歩きやすさ。週末は公園や森など緑の多い道を歩くと、街中よりリラックスしやすいとされます。' },
-    en: { t: 'Rethink feet and shoes, walk in nature', b: 'Choose shoes that fit and let your toes move and grip the ground – comfort over looks. On weekends, walk in parks or woods; green routes are said to relax you more than city streets.' } },
+  { src: 'ikeda', icon: '⏱️', ja: { t: 'まずは1日20分、週150分', b: '歩く効果は特別なトレーニングでなくても得られるという考え方。1日20分の散歩でも死亡リスクが下がり、週150分ほど歩く習慣は血圧・睡眠・ストレスにも良いとする研究が紹介されています。「痩せるため」より、頭と体の調子を整えるために歩きましょう。' },
+    en: { t: 'Start with 20 minutes a day, 150 a week', b: 'You don\'t need special training to benefit. Studies suggest even a 20-minute daily walk lowers mortality, and about 150 minutes a week helps blood pressure, sleep and stress. Walk to feel and think better, not just to lose weight.' } },
+  { src: 'ikeda', icon: '🪑', ja: { t: '座りっぱなしを歩いて区切る', b: '長く座り続ける害は、あとから運動しても打ち消しにくいという考え方。20〜30分に1回は立ち上がって少し歩くと、食後の血糖値も上がりにくくなるとされます。立ったまま作業できる机も選択肢です。' },
+    en: { t: 'Break up sitting with walking', b: 'Long sitting is hard to cancel out with exercise later. Stand up and walk a little every 20–30 minutes; it also helps keep blood sugar down after meals. A standing desk is another option.' } },
+  { src: 'ikeda', icon: '💡', ja: { t: '考えごとは歩きながら', b: '歩いているときは発想が広がりやすく、座っているときよりアイデアが出やすいという研究があります。行き詰まったら一度歩いて頭をゆるめる。1on1や定例会議を「歩きながらミーティング」にするのもおすすめ。ときにはスマホも音楽も置いて、目的なく歩く時間を。' },
+    en: { t: 'Think while you walk', b: 'Research shows ideas come more easily while walking than sitting. When you get stuck, take a walk to loosen up. Try walking 1-on-1s or regular meetings, and sometimes walk with no goal, leaving your phone and music behind.' } },
+  { src: 'ikeda', icon: '🦶', ja: { t: '足本来の力を取り戻す', b: '足の裏には何層にも重なった小さな筋肉があり、アーチを支え、地面を押し出すバネになっています。靴に頼りすぎるとこの力が弱りがち。足指を広げて動かし、指で地面をとらえる感覚で歩きましょう。' },
+    en: { t: 'Bring back your feet\'s natural strength', b: 'The sole has layers of small muscles that hold up the arch and spring you forward. Relying too much on shoes weakens them. Spread and move your toes, and walk feeling the ground with them.' } },
+  { src: 'ikeda', icon: '👟', ja: { t: '靴は「足指が自由」で選ぶ', b: '分厚いクッションやかかとの高い靴は楽な反面、足のバネを弱めることがあるという考え方。つま先が広く指が動かせる靴、かかととつま先の高さの差が小さい靴が選択肢に。薄い靴に変えるときは急がず、短い距離から少しずつ慣らしてください。' },
+    en: { t: 'Choose shoes that free your toes', b: 'Thick cushioning and raised heels feel easy but can weaken your feet\'s spring. Consider shoes with a wide toe box and little heel-to-toe drop. When switching to thinner shoes, go slowly, starting with short distances.' } },
+  { src: 'ikeda', icon: '🌳', ja: { t: '目的で歩き方を変える・自然の中を歩く', b: 'ゆっくり歩くとストレスホルモンが下がり、速歩きは一時的に上がってから落ち着くとされます。リラックスしたい日はゆっくり、体力づくりの日は速歩きに。週末は公園や森、土や草の上を歩くと、街中より心が休まりやすいとされます。' },
+    en: { t: 'Match your pace to your goal, walk in nature', b: 'Slow walking lowers stress hormones; brisk walking raises them briefly before they settle. Go slow to relax and brisk to build fitness. On weekends, walk in parks or woods, on soil or grass, which tends to calm you more than city streets.' } },
 ];
 
 // 休養学: rest is not only lying down – seven ways to recover (three physical, four mental/social).
