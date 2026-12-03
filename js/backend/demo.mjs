@@ -204,7 +204,7 @@ function pts(s,cid){
   for(let k=0;k<Math.min(8,mem.length*2);k++){const a=mem[(k*3)%mem.length],b=mem[(k*5+1)%mem.length];if(!a||!b||a===b)continue;const amt=[5,10,20][k%3],at=ago(k*2+0.3);
    P.ledger.push({companyId:cid,memberId:a.id,kind:'give_out',reason:'give',delta:-amt,counterparty:b.id,message:msgs[k%5],at},{companyId:cid,memberId:b.id,kind:'give_in',reason:'give',delta:amt,counterparty:a.id,message:msgs[k%5],at});}
   const rw=(title,cost,description,stock=null)=>({id:uid(),companyId:cid,title,cost,description,stock,active:true});
-  P.rewards.push(rw('マッサージ30分',300,'提携サロンで利用できます',20),rw('ジム1日利用券',500,'近隣ジムの1日券'),rw('ヘルシーランチ',150,'社食・提携店で利用'),rw('植樹に寄付',100,'1口=苗木1本'));
+  P.rewards.push(rw('コンディショニングトレーニング（個別30分）',300,'トレーナーと姿勢・柔軟性・体幹をチェックし、自分に合ったメニューを作ります（オンライン可）'),rw('マッサージ30分',300,'提携サロンで利用できます',20),rw('ジム1日利用券',500,'近隣ジムの1日券'),rw('ヘルシーランチ',150,'社食・提携店で利用'),rw('植樹に寄付',100,'1口=苗木1本'));
   if(mem[2])P.redemptions.push({id:uid(),companyId:cid,rewardId:P.rewards.at(-2).id,memberId:mem[2].id,cost:150,status:'requested',note:null,at:ago(1)});
  }
  return P;

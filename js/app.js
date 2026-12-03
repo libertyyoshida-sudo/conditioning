@@ -192,6 +192,7 @@ const SAMPLE_OFFERS = [
   { id: 'tea', icon: '🍵', provider: '遠州グローバル商事', cost: 80, title: { ja: '輸入ハーブティー 20%OFF', en: '20% off imported herbal tea' }, how: { ja: 'オンラインストアでクーポンに入力', en: 'Enter as a coupon in the online store' } },
 ];
 const SAMPLE_REWARDS = [
+  { id: 'conditioning', icon: '🤸', cost: 300, title: { ja: 'コンディショニングトレーニング（個別30分）', en: 'Conditioning training (1-on-1, 30 min)' } },
   { id: 'massage', icon: '💆', cost: 300, title: { ja: 'マッサージ30分', en: '30-min massage' } },
   { id: 'gym', icon: '🏋️', cost: 500, title: { ja: 'ジム1日利用券', en: 'Gym day pass' } },
   { id: 'lunch', icon: '🥗', cost: 150, title: { ja: 'ヘルシーランチ', en: 'Healthy lunch' } },
